@@ -54,12 +54,21 @@ h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;}
 main{padding:22px 0 60px;}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px;}
 .stats[hidden]{display:none;}
-.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
-.stat b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums;font-family:'Space Grotesk',sans-serif;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;min-width:0;}
+.stat b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums;font-family:'Space Grotesk',sans-serif;overflow-wrap:break-word;word-break:break-word;}
 .stat span{color:var(--fg-muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;}
-.stat-meta{border:2px solid var(--gold);padding:16px 18px;}
-.stat-meta b{font-size:1.65rem;}
+.stat .stat-sub{display:block;color:var(--fg-muted);font-size:.72rem;text-transform:none;letter-spacing:0;margin-top:2px;font-weight:600;}
+.stat-meta{border:2px solid var(--gold);padding:14px 16px;}
+.stat-meta b{font-size:1.4rem;white-space:nowrap;}
 .stat-rrm-ganhos{border:2px solid var(--green);}
+.pill-tier-s{background:#E9A342;color:#4A2E08;}
+.pill-tier-a{background:#F2DC3E;color:#4A4208;}
+.pill-tier-b{background:#FBF1C7;color:#7A6A1E;}
+.pill-tier-c{background:#E3DDC9;color:#5B5440;}
+.tier-legend{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:14px;display:flex;flex-direction:column;gap:8px;}
+.tier-legend-row{display:flex;align-items:flex-start;gap:10px;font-size:.78rem;color:var(--fg-muted);}
+.tier-legend-row b.pill{flex:none;}
+.tier-legend-row span{line-height:1.4;}
 .progress-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:22px;}
 .progress-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:.85rem;color:var(--fg-muted);}
 .progress-top b{color:var(--fg);font-size:1rem;font-family:'Space Grotesk',sans-serif;}
@@ -192,12 +201,14 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
   </div>
 
   <div id="rankingView" hidden>
+    <div class="tier-legend" id="tierLegend"></div>
     <div class="table-wrap">
       <div id="rankingList"></div>
     </div>
   </div>
 
   <div id="vendasView" hidden>
+    <div class="stats" id="vendasStats"></div>
     <div class="table-wrap">
       <table>
         <thead>
@@ -234,26 +245,26 @@ var DEALS = [
   {nome:"DASA", valor:140679.86, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-16", rrm:0},
   {nome:"Vila Esplendida", valor:243980.48, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-13", rrm:4885.01},
   {nome:"Bougainvillea", valor:84586.8, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-12", rrm:2238.8},
-  {nome:"Residência", valor:21564, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-12", rrm:599, tier:"TIER C", comentario:"RRM Baixo"},
+  {nome:"Residência", valor:21564, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-12", rrm:599},
   {nome:"Galeria Hércules", valor:19152, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-12", rrm:399},
   {nome:"Porto da Lagoa", valor:75032.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-10", rrm:2006.45},
   {nome:"Collins", valor:2542.85, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-09", rrm:0},
   {nome:"Condomínio Ed. Alceu Amoroso Lima", valor:81916.4, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-09", rrm:2194.9},
   {nome:"SIG Engenharia", valor:606113.9, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-06", rrm:0},
-  {nome:"Soc. Bras. de Análises Clínicas", valor:49219.52, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:952.49, comentario:"Serviços Básicos - Preço Especial de Ataque"},
+  {nome:"Soc. Bras. de Análises Clínicas", valor:49219.52, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:952.49},
   {nome:"Solar do Barão", valor:42230.4, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:849.8},
-  {nome:"Marques de Barbacena", valor:24945.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:499.9, comentario:"Kit Isca Puro"},
-  {nome:"Crasto Gama", valor:149452.52, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-05", rrm:4012.57, tier:"TIER A"},
+  {nome:"Marques de Barbacena", valor:24945.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:499.9},
+  {nome:"Crasto Gama", valor:149452.52, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-05", rrm:4012.57},
   {nome:"George Seurat", valor:94598.88, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-05", rrm:1970.81},
   {nome:"Sobrado", valor:8398.8, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-05", rrm:699.9},
   {nome:"Condomínio Mércurio", valor:39024.08, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-05", rrm:755.71},
   {nome:"Corporate 366", valor:61061.78, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
-  {nome:"Ed São Matheus", valor:70878.84, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1087.07, comentario:"RRM Baixo - Médio"},
-  {nome:"Vila das Fontes", valor:86490.96, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1698.77, tier:"TIER B"},
-  {nome:"Ed Santa Emilia", valor:24902, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:499, comentario:"Serviços Básicos - Escopo mínimo."},
+  {nome:"Ed São Matheus", valor:70878.84, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1087.07},
+  {nome:"Vila das Fontes", valor:86490.96, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1698.77},
+  {nome:"Ed Santa Emilia", valor:24902, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:499},
   {nome:"Onix", valor:45623.31, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:0},
   {nome:"Romulo e Remo", valor:4601.05, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
-  {nome:"Ed Pena Siena", valor:48629.36, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:987.07, comentario:"Kits Iscas ampliados e suas ramificações"},
+  {nome:"Ed Pena Siena", valor:48629.36, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:987.07},
   {nome:"Pasteur Pallace", valor:169994.88, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:3447.81},
   {nome:"Condomínio Varandas", valor:0, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:0},
   {nome:"Saint Marcellin", valor:8770.64, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
@@ -264,10 +275,10 @@ var DEALS = [
   {nome:"Epitácio 2080", valor:77748, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:1993},
   {nome:"Canto do Piraque", valor:287804.88, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:7994.58},
   {nome:"Gat Logística", valor:2625, status:"Ganho", resp:"Felipe Di Biase", data:"2026-10-19", rrm:0},
-  {nome:"Reserva Beach Studio", valor:109946.52, status:"Aberto", resp:"Felipe Di Biase", data:"2026-10-19", rrm:2997.82, comentario:"RRM Elevado"},
+  {nome:"Reserva Beach Studio", valor:109946.52, status:"Aberto", resp:"Felipe Di Biase", data:"2026-10-19", rrm:2997.82},
   {nome:"Condomínio Reseda", valor:33278, status:"Aberto", resp:"Bruna Coelho", data:"2026-10-14", rrm:898},
-  {nome:"Condomínio Itabirito", valor:247201.92, status:"Aberto", resp:"Felipe Di Biase", data:"2026-10-06", rrm:6679.22, comentario:"Cliente com alta possibilidade de Upselling"},
-  {nome:"ASSAPE", valor:776250.86, status:"Aberto", resp:"Bruna Coelho", data:"2026-09-21", rrm:11334.82, tier:"TIER S", comentario:"RRM Elevado"},
+  {nome:"Condomínio Itabirito", valor:247201.92, status:"Aberto", resp:"Felipe Di Biase", data:"2026-10-06", rrm:6679.22},
+  {nome:"ASSAPE", valor:776250.86, status:"Aberto", resp:"Bruna Coelho", data:"2026-09-21", rrm:11334.82},
   {nome:"Green Baystar", valor:0, status:"Aberto", resp:"Felipe Di Biase", data:"2026-09-21", rrm:0},
   {nome:"Edifício Bellis", valor:32029.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-09-14", rrm:849.7},
   {nome:"Positano", valor:91800, status:"Ganho", resp:"Bruna Coelho", data:"2026-09-15", rrm:2550},
@@ -316,14 +327,15 @@ var rrmGanhos = ganhos.reduce(function(s,d){return s+d.rrm;},0);
 
 function renderStats(){
   var html = [
-    ['Meta RRM (até Abr/27)', brl(META_RRM), 'stat-meta'],
-    ['RRM Atual (Carteira)', brl(RRM_ATUAL_CARTEIRA), ''],
-    ['RRM Pipeline (Abertos)', brl(rrmPipeline), ''],
-    ['Falta p/ Meta', brl(FALTA_PARA_META), ''],
-    ['RRM Ganhos (Set/26-Abr/27)', brl(rrmGanhos), 'stat-rrm-ganhos'],
-    ['Total de Negócios', DEALS.length+' ('+abertos.length+' abertos / '+ganhos.length+' ganhos)', '']
+    ['Meta RRM (até Abr/27)', brl(META_RRM), '', 'stat-meta'],
+    ['RRM Atual (Carteira)', brl(RRM_ATUAL_CARTEIRA), '', ''],
+    ['RRM Pipeline (Abertos)', brl(rrmPipeline), '', ''],
+    ['Falta p/ Meta', brl(FALTA_PARA_META), '', ''],
+    ['RRM Ganhos (Set/26-Abr/27)', brl(rrmGanhos), '', 'stat-rrm-ganhos'],
+    ['Total de Negócios', DEALS.length, abertos.length+' abertos · '+ganhos.length+' ganhos', '']
   ].map(function(row){
-    return '<div class="stat '+row[2]+'"><b>'+row[1]+'</b><span>'+row[0]+'</span></div>';
+    var sub = row[2] ? '<span class="stat-sub">'+row[2]+'</span>' : '';
+    return '<div class="stat '+row[3]+'"><b>'+row[1]+'</b><span>'+row[0]+'</span>'+sub+'</div>';
   }).join('');
   document.getElementById('stats').innerHTML = html;
   document.getElementById('metaPct').textContent = (PCT_META_ATINGIDA*100).toFixed(1).replace('.',',')+'%';
@@ -438,16 +450,42 @@ document.getElementById('subSemanal').addEventListener('click', function(){
 });
 
 // ---- Ranking RRM tab ----
+// Tiers são definidos pela POSIÇÃO no ranking (não por negócio individual):
+// os N primeiros colocados de cada faixa formam aquele tier — exatamente como
+// os quadrantes coloridos da planilha original.
+var TIERS = [
+  {key:"S", upTo:3, label:"TIER S", pillClass:"pill-tier-s",
+    criteria:["RRM Elevado","Cliente com alta possibilidade de Upselling","Produto valorizado com alta possibilidade de renovação","Serviços Complexos - Escopo de Equipamentos e serviços elevado"]},
+  {key:"A", upTo:15, label:"TIER A", pillClass:"pill-tier-a",
+    criteria:["RRM Elevado","Cliente com localização dentro da área de interesse","Serviços Básicos - Dependem da Quantidade do Escopo"]},
+  {key:"B", upTo:23, label:"TIER B", pillClass:"pill-tier-b",
+    criteria:["RRM Baixo - Médio","Kits Iscas ampliados e suas ramificações","Serviços Básicos - Preço Especial de Ataque"]},
+  {key:"C", upTo:Infinity, label:"TIER C", pillClass:"pill-tier-c",
+    criteria:["RRM Baixo","Kit Isca Puro","Serviços Básicos - Escopo mínimo."]}
+];
+function tierForRank(rank){
+  for(var i=0;i<TIERS.length;i++){ if(rank<=TIERS[i].upTo) return TIERS[i]; }
+  return TIERS[TIERS.length-1];
+}
+function renderTierLegend(){
+  var html = TIERS.map(function(t){
+    return '<div class="tier-legend-row"><b class="pill '+t.pillClass+'">'+esc(t.label)+'</b><span>'+t.criteria.map(esc).join(' · ')+'</span></div>';
+  }).join('');
+  document.getElementById('tierLegend').innerHTML = html;
+}
+renderTierLegend();
+
 function renderRanking(){
   var list = abertos.slice().sort(function(a,b){ return b.rrm-a.rrm; });
   var html = list.map(function(d, i){
+    var rank = i+1;
+    var tier = tierForRank(rank);
     var pctMeta = (d.rrm/META_RRM*100).toFixed(2).replace('.',',')+'%';
     return '<div class="rank-row">'+
-      '<div class="rank-pos">'+(i+1)+'</div>'+
+      '<div class="rank-pos">'+rank+'</div>'+
       '<div class="rank-main">'+
-        '<div class="rank-name">'+esc(d.nome)+(d.tier?' <span class="pill pill-gold">'+esc(d.tier)+'</span>':'')+'</div>'+
+        '<div class="rank-name">'+esc(d.nome)+' <span class="pill '+tier.pillClass+'">'+esc(tier.label)+'</span></div>'+
         '<div class="rank-meta">'+fmtDate(d.data)+' · '+esc(d.resp)+' · '+pctMeta+' da meta</div>'+
-        (d.comentario ? '<div class="rank-comment">'+esc(d.comentario)+'</div>' : '')+
       '</div>'+
       '<div class="rank-rrm"><b>'+brl(d.rrm)+'</b><span>RRM mensal</span></div>'+
     '</div>';
@@ -459,6 +497,9 @@ renderRanking();
 // ---- Vendas tab (ganhos sem RRM — valor único) ----
 function renderVendas(){
   var list = ganhos.filter(function(d){ return !d.rrm; }).sort(function(a,b){ return a.data<b.data?1:(a.data>b.data?-1:0); });
+  var totalVendas = list.reduce(function(s,d){ return s+d.valor; },0);
+  document.getElementById('vendasStats').innerHTML =
+    '<div class="stat stat-rrm-ganhos"><b>'+brl(totalVendas)+'</b><span>Total em Vendas (valor único)</span><span class="stat-sub">'+list.length+' venda'+(list.length===1?'':'s')+'</span></div>';
   var body = document.getElementById('vendasBody');
   body.innerHTML = list.length ? list.map(function(d){
     return '<tr>'+
