@@ -53,9 +53,13 @@ h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;}
 .hero p{margin:.3rem 0 0;color:#D8E6DD;font-size:.9rem;}
 main{padding:22px 0 60px;}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px;}
+.stats[hidden]{display:none;}
 .stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
 .stat b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums;font-family:'Space Grotesk',sans-serif;}
 .stat span{color:var(--fg-muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;}
+.stat-meta{border:2px solid var(--gold);padding:16px 18px;}
+.stat-meta b{font-size:1.65rem;}
+.stat-rrm-ganhos{border:2px solid var(--green);}
 .progress-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:22px;}
 .progress-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:.85rem;color:var(--fg-muted);}
 .progress-top b{color:var(--fg);font-size:1rem;font-family:'Space Grotesk',sans-serif;}
@@ -121,8 +125,8 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
 
 <main class="wrap">
   <div class="stats" id="stats"></div>
-  <div class="progress-card">
-    <div class="progress-top"><span>% da Meta Atingida</span><b id="metaPct">—</b></div>
+  <div class="progress-card" id="progressCard">
+    <div class="progress-top"><span>% da Meta Atingida · Prazo: abril/2027</span><b id="metaPct">—</b></div>
     <div class="progress-track"><div class="progress-fill" id="metaFill" style="width:0%"></div></div>
   </div>
 
@@ -130,6 +134,7 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
     <button class="tab-btn active" id="tabNegocios" type="button">Negócios</button>
     <button class="tab-btn" id="tabEvolucao" type="button">Evolução</button>
     <button class="tab-btn" id="tabRanking" type="button">Ranking RRM</button>
+    <button class="tab-btn" id="tabVendas" type="button">Vendas</button>
   </div>
 
   <div id="negociosView">
@@ -189,6 +194,22 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
   <div id="rankingView" hidden>
     <div class="table-wrap">
       <div id="rankingList"></div>
+    </div>
+  </div>
+
+  <div id="vendasView" hidden>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Negócio</th>
+            <th class="num">Valor (R$)</th>
+            <th>Responsável</th>
+            <th>Data</th>
+          </tr>
+        </thead>
+        <tbody id="vendasBody"></tbody>
+      </table>
     </div>
   </div>
 </main>
@@ -255,9 +276,14 @@ var DEALS = [
 ];
 
 var MONTHLY = [
-  {label:"Set", criados:3, ganhos:0, rrmPipeline:12184.52, rrmGanho:0},
-  {label:"Out", criados:4, ganhos:1, rrmPipeline:10575.04, rrmGanho:0},
-  {label:"Nov", criados:38, ganhos:10, rrmPipeline:44745.59, rrmGanho:16821.79}
+  {label:"Set/26", criados:3, ganhos:0, rrmPipeline:12184.52, rrmGanho:0},
+  {label:"Out/26", criados:4, ganhos:1, rrmPipeline:10575.04, rrmGanho:0},
+  {label:"Nov/26", criados:38, ganhos:10, rrmPipeline:44745.59, rrmGanho:16821.79},
+  {label:"Dez/26", criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
+  {label:"Jan/27", criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
+  {label:"Fev/27", criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
+  {label:"Mar/27", criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
+  {label:"Abr/27", criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0}
 ];
 
 function brl(n){
@@ -286,14 +312,14 @@ var rrmGanhos = ganhos.reduce(function(s,d){return s+d.rrm;},0);
 
 function renderStats(){
   var html = [
-    ['Meta RRM', brl(META_RRM), ''],
+    ['Meta RRM (até Abr/27)', brl(META_RRM), 'stat-meta'],
     ['RRM Atual (Carteira)', brl(RRM_ATUAL_CARTEIRA), ''],
     ['RRM Pipeline (Abertos)', brl(rrmPipeline), ''],
     ['Falta p/ Meta', brl(FALTA_PARA_META), ''],
-    ['RRM Ganhos (Set-Nov)', brl(rrmGanhos), ''],
+    ['RRM Ganhos (Set/26-Abr/27)', brl(rrmGanhos), 'stat-rrm-ganhos'],
     ['Total de Negócios', DEALS.length+' ('+abertos.length+' abertos / '+ganhos.length+' ganhos)', '']
   ].map(function(row){
-    return '<div class="stat"><b>'+row[1]+'</b><span>'+row[0]+'</span></div>';
+    return '<div class="stat '+row[2]+'"><b>'+row[1]+'</b><span>'+row[0]+'</span></div>';
   }).join('');
   document.getElementById('stats').innerHTML = html;
   document.getElementById('metaPct').textContent = (PCT_META_ATINGIDA*100).toFixed(1).replace('.',',')+'%';
@@ -426,19 +452,39 @@ function renderRanking(){
 }
 renderRanking();
 
+// ---- Vendas tab (ganhos sem RRM — valor único) ----
+function renderVendas(){
+  var list = ganhos.filter(function(d){ return !d.rrm; }).sort(function(a,b){ return a.data<b.data?1:(a.data>b.data?-1:0); });
+  var body = document.getElementById('vendasBody');
+  body.innerHTML = list.length ? list.map(function(d){
+    return '<tr>'+
+      '<td>'+esc(d.nome)+'</td>'+
+      '<td class="num">'+brl(d.valor)+'</td>'+
+      '<td>'+esc(d.resp)+'</td>'+
+      '<td>'+fmtDate(d.data)+'</td>'+
+    '</tr>';
+  }).join('') : '<tr><td colspan="4" class="empty">Nenhuma venda encontrada.</td></tr>';
+}
+renderVendas();
+
 // ---- tabs ----
 function setTab(tab){
   document.getElementById('tabNegocios').classList.toggle('active', tab==="negocios");
   document.getElementById('tabEvolucao').classList.toggle('active', tab==="evolucao");
   document.getElementById('tabRanking').classList.toggle('active', tab==="ranking");
+  document.getElementById('tabVendas').classList.toggle('active', tab==="vendas");
   document.getElementById('negociosView').hidden = tab!=="negocios";
   document.getElementById('evolucaoView').hidden = tab!=="evolucao";
   document.getElementById('rankingView').hidden = tab!=="ranking";
+  document.getElementById('vendasView').hidden = tab!=="vendas";
+  document.getElementById('stats').hidden = tab!=="negocios";
+  document.getElementById('progressCard').hidden = tab!=="negocios";
   if(tab==="evolucao") renderEvolucao();
 }
 document.getElementById('tabNegocios').addEventListener('click', function(){ setTab('negocios'); });
 document.getElementById('tabEvolucao').addEventListener('click', function(){ setTab('evolucao'); });
 document.getElementById('tabRanking').addEventListener('click', function(){ setTab('ranking'); });
+document.getElementById('tabVendas').addEventListener('click', function(){ setTab('vendas'); });
 
 })();
 </script>
