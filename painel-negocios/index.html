@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Painel de Negócios — New Line Segurança</title>
+<style>
+:root{
+  --bg:#F3F5F3; --surface:#FFFFFF; --surface-2:#F7F8F6;
+  --fg:#1C2420; --fg-muted:#5B685F; --border:#DCE3DD;
+  --brand:#113B2E; --brand-fg:#FFFFFF; --gold:#E9A342;
+  --blue:#2E6FB8; --blue-bg:#E3EEF9;
+  --orange:#C97A1E; --orange-bg:#FBEBD8;
+  --green:#2E7D4F; --green-bg:#E2F2E8;
+  --danger:#B3261E; --danger-bg:#FBE2E0;
+  --muted-bg:#ECEFEC;
+  --gold-bg:#FBF1DC; --goldtext:#8A5A12;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131815; --surface:#1C2420; --surface-2:#20291F;
+    --fg:#ECF1ED; --fg-muted:#9BAAA0; --border:#334038;
+    --brand:#1C5940; --brand-fg:#FFFFFF; --gold:#F0B55C;
+    --blue:#6FA8E0; --blue-bg:#1E2D3D;
+    --orange:#E0A55E; --orange-bg:#3A2C1A;
+    --green:#6FC190; --green-bg:#1C3324;
+    --danger:#F0847A; --danger-bg:#3B1E1C;
+    --muted-bg:#262F28;
+    --gold-bg:#3A2E12; --goldtext:#F0B55C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131815; --surface:#1C2420; --surface-2:#20291F;
+  --fg:#ECF1ED; --fg-muted:#9BAAA0; --border:#334038;
+  --brand:#1C5940; --brand-fg:#FFFFFF; --gold:#F0B55C;
+  --blue:#6FA8E0; --blue-bg:#1E2D3D;
+  --orange:#E0A55E; --orange-bg:#3A2C1A;
+  --green:#6FC190; --green-bg:#1C3324;
+  --danger:#F0847A; --danger-bg:#3B1E1C;
+  --muted-bg:#262F28;
+  --gold-bg:#3A2E12; --goldtext:#F0B55C;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 'Inter',system-ui,sans-serif;}
+h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+.hero{background:var(--brand);color:var(--brand-fg);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:22px;}
+.hero .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;}
+.hero h1{font-size:1.5rem;font-weight:600;letter-spacing:.2px;}
+.hero p{margin:.3rem 0 0;color:#D8E6DD;font-size:.9rem;}
+main{padding:22px 0 60px;}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+.stat b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums;font-family:'Space Grotesk',sans-serif;}
+.stat span{color:var(--fg-muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;}
+.progress-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:22px;}
+.progress-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:.85rem;color:var(--fg-muted);}
+.progress-top b{color:var(--fg);font-size:1rem;font-family:'Space Grotesk',sans-serif;}
+.progress-track{height:10px;border-radius:6px;background:var(--muted-bg);overflow:hidden;}
+.progress-fill{height:100%;background:var(--gold);border-radius:6px;}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.tab-btn{appearance:none;border:1px solid var(--border);background:var(--surface);color:var(--fg-muted);border-radius:999px;padding:.45rem 1rem;font:inherit;font-weight:600;font-size:.82rem;cursor:pointer;}
+.tab-btn.active{background:var(--brand);color:var(--brand-fg);border-color:var(--brand);}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.toolbar input, .toolbar select{padding:.5rem .7rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:.85rem;}
+.toolbar input{flex:1;min-width:180px;}
+.pill{font-size:.68rem;font-weight:700;padding:.25rem .55rem;border-radius:999px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;}
+.pill-green{background:var(--green-bg);color:var(--green);}
+.pill-blue{background:var(--blue-bg);color:var(--blue);}
+.pill-gold{background:var(--gold-bg);color:var(--goldtext);}
+.pill-muted{background:var(--muted-bg);color:var(--fg-muted);}
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;}
+table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:640px;}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;}
+th{color:var(--fg-muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;font-weight:600;background:var(--surface-2);position:sticky;top:0;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--surface-2);}
+td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
+.empty{text-align:center;padding:40px 20px;color:var(--fg-muted);}
+.evo-sub{display:flex;gap:8px;margin-bottom:18px;}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px;}
+.chart-card h3{font-size:.95rem;margin-bottom:14px;color:var(--fg);}
+.bars{display:flex;align-items:flex-end;gap:18px;height:200px;padding:0 4px;}
+.bar-group{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0;}
+.bar-pair{display:flex;align-items:flex-end;gap:5px;height:160px;width:100%;justify-content:center;}
+.bar{width:26px;border-radius:4px 4px 0 0;position:relative;min-height:2px;}
+.bar-label{font-size:.7rem;color:var(--fg-muted);margin-top:6px;text-align:center;white-space:nowrap;}
+.bar-value{font-size:.65rem;color:var(--fg-muted);position:absolute;top:-16px;left:50%;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--fg-muted);margin-bottom:14px;}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px;}
+.rank-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);}
+.rank-row:last-child{border-bottom:none;}
+.rank-pos{font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--fg-muted);width:24px;flex:none;text-align:center;}
+.rank-main{flex:1;min-width:0;}
+.rank-name{font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.rank-meta{font-size:.76rem;color:var(--fg-muted);margin-top:2px;}
+.rank-comment{font-size:.78rem;color:var(--fg-muted);margin-top:3px;font-style:italic;}
+.rank-rrm{text-align:right;flex:none;}
+.rank-rrm b{font-family:'Space Grotesk',sans-serif;font-size:.95rem;display:block;}
+.rank-rrm span{font-size:.68rem;color:var(--fg-muted);}
+@media (max-width:640px){
+  .bars{gap:8px;}
+  .bar-pair{width:auto;}
+  .bar{width:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Painel de Negócios — New Line</h1>
+      <p id="subtitle">Funil de vendas e RRM — atualizado em 04/12/2026</p>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="stats" id="stats"></div>
+  <div class="progress-card">
+    <div class="progress-top"><span>% da Meta Atingida</span><b id="metaPct">—</b></div>
+    <div class="progress-track"><div class="progress-fill" id="metaFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabNegocios" type="button">Negócios</button>
+    <button class="tab-btn" id="tabEvolucao" type="button">Evolução</button>
+    <button class="tab-btn" id="tabRanking" type="button">Ranking RRM</button>
+  </div>
+
+  <div id="negociosView">
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="Buscar negócio...">
+      <select id="statusFilter">
+        <option value="all">Todos os status</option>
+        <option value="Aberto">Abertos</option>
+        <option value="Ganho">Ganhos</option>
+      </select>
+      <select id="respFilter">
+        <option value="all">Todos os responsáveis</option>
+        <option value="Felipe Di Biase">Felipe Di Biase</option>
+        <option value="Bruna Coelho">Bruna Coelho</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Negócio</th>
+            <th class="num">Valor (R$)</th>
+            <th>Status</th>
+            <th>Responsável</th>
+            <th>Data</th>
+            <th class="num">RRM (R$)</th>
+          </tr>
+        </thead>
+        <tbody id="negociosBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="evolucaoView" hidden>
+    <div class="evo-sub">
+      <button class="tab-btn active" id="subMensal" type="button">Mensal</button>
+      <button class="tab-btn" id="subSemanal" type="button">Semanal</button>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--blue)"></i>Negócios criados</span>
+      <span><i style="background:var(--green)"></i>Ganhos</span>
+    </div>
+    <div class="chart-card">
+      <h3 id="chartTitle1">Negócios criados vs. Ganhos — por mês</h3>
+      <div class="bars" id="chartCount"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--orange)"></i>RRM Pipeline</span>
+      <span><i style="background:var(--green)"></i>RRM Ganho</span>
+    </div>
+    <div class="chart-card">
+      <h3 id="chartTitle2">RRM Pipeline vs. RRM Ganho — por mês</h3>
+      <div class="bars" id="chartRRM"></div>
+    </div>
+  </div>
+
+  <div id="rankingView" hidden>
+    <div class="table-wrap">
+      <div id="rankingList"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+// ---- dados (Painel de Negócios — New Line Segurança, atualizado em 04/12/2026) ----
+var META_RRM = 150000;
+var RRM_ATUAL_CARTEIRA = 63290.06;
+var FALTA_PARA_META = 86709.94;
+var PCT_META_ATINGIDA = 0.2711060577368638;
+
+var DEALS = [
+  {nome:"Assembleia One", valor:81000, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-18", rrm:2250},
+  {nome:"Condomínio Limoeiro", valor:56663.48, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-18", rrm:1518.43},
+  {nome:"Waimea Bay Beach Residence", valor:56500, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-18", rrm:1500},
+  {nome:"You Botafogo", valor:2500, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-18", rrm:0},
+  {nome:"Mont Seny", valor:140028.68, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-16", rrm:3646.63},
+  {nome:"Thai Condominium", valor:223083.52, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-16", rrm:5727.32},
+  {nome:"DASA", valor:140679.86, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-16", rrm:0},
+  {nome:"Vila Esplendida", valor:243980.48, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-13", rrm:4885.01},
+  {nome:"Bougainvillea", valor:84586.8, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-12", rrm:2238.8},
+  {nome:"Residência", valor:21564, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-12", rrm:599, tier:"TIER C", comentario:"RRM Baixo"},
+  {nome:"Galeria Hércules", valor:19152, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-12", rrm:399},
+  {nome:"Porto da Lagoa", valor:75032.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-10", rrm:2006.45},
+  {nome:"Collins", valor:2542.85, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-09", rrm:0},
+  {nome:"Condomínio Ed. Alceu Amoroso Lima", valor:81916.4, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-09", rrm:2194.9},
+  {nome:"SIG Engenharia", valor:606113.9, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-06", rrm:0},
+  {nome:"Soc. Bras. de Análises Clínicas", valor:49219.52, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:952.49, comentario:"Serviços Básicos - Preço Especial de Ataque"},
+  {nome:"Solar do Barão", valor:42230.4, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:849.8},
+  {nome:"Marques de Barbacena", valor:24945.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:499.9, comentario:"Kit Isca Puro"},
+  {nome:"Crasto Gama", valor:149452.52, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-05", rrm:4012.57, tier:"TIER A"},
+  {nome:"George Seurat", valor:94598.88, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-05", rrm:1970.81},
+  {nome:"Sobrado", valor:8398.8, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-05", rrm:699.9},
+  {nome:"Condomínio Mércurio", valor:39024.08, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-05", rrm:755.71},
+  {nome:"Corporate 366", valor:61061.78, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
+  {nome:"Ed São Matheus", valor:70878.84, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1087.07, comentario:"RRM Baixo - Médio"},
+  {nome:"Vila das Fontes", valor:86490.96, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1698.77, tier:"TIER B"},
+  {nome:"Ed Santa Emilia", valor:24902, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:499, comentario:"Serviços Básicos - Escopo mínimo."},
+  {nome:"Onix", valor:45623.31, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:0},
+  {nome:"Romulo e Remo", valor:4601.05, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
+  {nome:"Ed Pena Siena", valor:48629.36, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:987.07, comentario:"Kits Iscas ampliados e suas ramificações"},
+  {nome:"Pasteur Pallace", valor:169994.88, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:3447.81},
+  {nome:"Condomínio Varandas", valor:0, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:0},
+  {nome:"Saint Marcellin", valor:8770.64, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
+  {nome:"Plaza Elysees", valor:105232.4, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:2148.8},
+  {nome:"Paço Del Rey", valor:104496.96, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1995.77},
+  {nome:"Condomínio Portofino", valor:97308.5, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:1966.5},
+  {nome:"Edifício Panorama - Reconquista", valor:39522.44, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:1042.29},
+  {nome:"Epitácio 2080", valor:77748, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:1993},
+  {nome:"Canto do Piraque", valor:287804.88, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:7994.58},
+  {nome:"Gat Logística", valor:2625, status:"Ganho", resp:"Felipe Di Biase", data:"2026-10-19", rrm:0},
+  {nome:"Reserva Beach Studio", valor:109946.52, status:"Aberto", resp:"Felipe Di Biase", data:"2026-10-19", rrm:2997.82, comentario:"RRM Elevado"},
+  {nome:"Condomínio Reseda", valor:33278, status:"Aberto", resp:"Bruna Coelho", data:"2026-10-14", rrm:898},
+  {nome:"Condomínio Itabirito", valor:247201.92, status:"Aberto", resp:"Felipe Di Biase", data:"2026-10-06", rrm:6679.22, comentario:"Cliente com alta possibilidade de Upselling"},
+  {nome:"ASSAPE", valor:776250.86, status:"Aberto", resp:"Bruna Coelho", data:"2026-09-21", rrm:11334.82, tier:"TIER S", comentario:"RRM Elevado"},
+  {nome:"Green Baystar", valor:0, status:"Aberto", resp:"Felipe Di Biase", data:"2026-09-21", rrm:0},
+  {nome:"Edifício Bellis", valor:32029.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-09-14", rrm:849.7},
+  {nome:"Positano", valor:91800, status:"Ganho", resp:"Bruna Coelho", data:"2026-09-15", rrm:2550},
+  {nome:"Casa Design", valor:91800, status:"Ganho", resp:"Bruna Coelho", data:"2026-09-16", rrm:2550},
+  {nome:"UFINET São Cristóvão", valor:57088.8, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-23", rrm:1585.8}
+];
+
+var MONTHLY = [
+  {label:"Set", criados:3, ganhos:0, rrmPipeline:12184.52, rrmGanho:0},
+  {label:"Out", criados:4, ganhos:1, rrmPipeline:10575.04, rrmGanho:0},
+  {label:"Nov", criados:38, ganhos:10, rrmPipeline:44745.59, rrmGanho:16821.79}
+];
+
+function brl(n){
+  return n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+}
+function brlShort(n){
+  if(Math.abs(n)>=1000000) return 'R$ '+(n/1000000).toFixed(1).replace('.',',')+'M';
+  if(Math.abs(n)>=1000) return 'R$ '+(n/1000).toFixed(1).replace('.',',')+'K';
+  return brl(n);
+}
+function fmtDate(iso){
+  var p = iso.split("-");
+  return p[2]+"/"+p[1]+"/"+p[0].slice(2);
+}
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+// ---- derived stats ----
+var abertos = DEALS.filter(function(d){return d.status==="Aberto";});
+var ganhos = DEALS.filter(function(d){return d.status==="Ganho";});
+var rrmPipeline = abertos.reduce(function(s,d){return s+d.rrm;},0);
+var rrmGanhos = ganhos.reduce(function(s,d){return s+d.rrm;},0);
+
+function renderStats(){
+  var html = [
+    ['Meta RRM', brl(META_RRM), ''],
+    ['RRM Atual (Carteira)', brl(RRM_ATUAL_CARTEIRA), ''],
+    ['RRM Pipeline (Abertos)', brl(rrmPipeline), ''],
+    ['Falta p/ Meta', brl(FALTA_PARA_META), ''],
+    ['RRM Ganhos (Set-Nov)', brl(rrmGanhos), ''],
+    ['Total de Negócios', DEALS.length+' ('+abertos.length+' abertos / '+ganhos.length+' ganhos)', '']
+  ].map(function(row){
+    return '<div class="stat"><b>'+row[1]+'</b><span>'+row[0]+'</span></div>';
+  }).join('');
+  document.getElementById('stats').innerHTML = html;
+  document.getElementById('metaPct').textContent = (PCT_META_ATINGIDA*100).toFixed(1).replace('.',',')+'%';
+  document.getElementById('metaFill').style.width = Math.min(100, PCT_META_ATINGIDA*100)+'%';
+}
+renderStats();
+
+// ---- Negócios tab ----
+var searchQuery = "";
+var statusFilterVal = "all";
+var respFilterVal = "all";
+
+function filteredDeals(){
+  var q = searchQuery.trim().toLowerCase();
+  return DEALS.filter(function(d){
+    if(statusFilterVal!=="all" && d.status!==statusFilterVal) return false;
+    if(respFilterVal!=="all" && d.resp!==respFilterVal) return false;
+    if(q && d.nome.toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  }).sort(function(a,b){ return a.data<b.data?1:(a.data>b.data?-1:0); });
+}
+
+function dealRowHTML(d){
+  var pillClass = d.status==="Ganho" ? "pill-green" : "pill-blue";
+  return '<tr>'+
+    '<td>'+esc(d.nome)+'</td>'+
+    '<td class="num">'+brl(d.valor)+'</td>'+
+    '<td><span class="pill '+pillClass+'">'+esc(d.status)+'</span></td>'+
+    '<td>'+esc(d.resp)+'</td>'+
+    '<td>'+fmtDate(d.data)+'</td>'+
+    '<td class="num">'+brl(d.rrm)+'</td>'+
+  '</tr>';
+}
+function renderNegocios(){
+  var list = filteredDeals();
+  var body = document.getElementById('negociosBody');
+  body.innerHTML = list.length ? list.map(dealRowHTML).join('') : '<tr><td colspan="6" class="empty">Nenhum negócio encontrado.</td></tr>';
+}
+document.getElementById('searchInput').addEventListener('input', function(e){ searchQuery = e.target.value; renderNegocios(); });
+document.getElementById('statusFilter').addEventListener('change', function(e){ statusFilterVal = e.target.value; renderNegocios(); });
+document.getElementById('respFilter').addEventListener('change', function(e){ respFilterVal = e.target.value; renderNegocios(); });
+renderNegocios();
+
+// ---- Evolução tab ----
+function isoWeekStart(iso){
+  var d = new Date(iso+"T00:00:00Z");
+  var day = d.getUTCDay(); // 0=Sun
+  var diff = (day===0 ? -6 : 1-day);
+  d.setUTCDate(d.getUTCDate()+diff);
+  return d.toISOString().slice(0,10);
+}
+function addDays(iso,n){
+  var d = new Date(iso+"T00:00:00Z");
+  d.setUTCDate(d.getUTCDate()+n);
+  return d.toISOString().slice(0,10);
+}
+function weeklyBuckets(){
+  var map = {};
+  DEALS.forEach(function(d){
+    var ws = isoWeekStart(d.data);
+    if(!map[ws]) map[ws] = {label:ws, criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0};
+    map[ws].criados++;
+    if(d.status==="Ganho"){ map[ws].ganhos++; map[ws].rrmGanho += d.rrm; }
+    else { map[ws].rrmPipeline += d.rrm; }
+  });
+  return Object.keys(map).sort().map(function(k){
+    var b = map[k];
+    b.label = fmtDate(k)+'–'+fmtDate(addDays(k,6)).slice(0,5);
+    return b;
+  });
+}
+
+var evoMode = "mensal";
+function currentBuckets(){ return evoMode==="mensal" ? MONTHLY : weeklyBuckets(); }
+
+function renderBarChart(containerId, buckets, keyA, keyB, colorA, colorB, formatFn){
+  var maxVal = 0;
+  buckets.forEach(function(b){ maxVal = Math.max(maxVal, b[keyA], b[keyB]); });
+  if(maxVal===0) maxVal = 1;
+  var html = buckets.map(function(b){
+    var ha = Math.max(2, (b[keyA]/maxVal)*160);
+    var hb = Math.max(2, (b[keyB]/maxVal)*160);
+    return '<div class="bar-group">'+
+      '<div class="bar-pair">'+
+        '<div class="bar" style="height:'+ha+'px;background:'+colorA+'"><span class="bar-value">'+formatFn(b[keyA])+'</span></div>'+
+        '<div class="bar" style="height:'+hb+'px;background:'+colorB+'"><span class="bar-value">'+formatFn(b[keyB])+'</span></div>'+
+      '</div>'+
+      '<div class="bar-label">'+esc(b.label)+'</div>'+
+    '</div>';
+  }).join('');
+  document.getElementById(containerId).innerHTML = html;
+}
+function renderEvolucao(){
+  var buckets = currentBuckets();
+  var periodo = evoMode==="mensal" ? "mês" : "semana";
+  document.getElementById('chartTitle1').textContent = 'Negócios criados vs. Ganhos — por '+periodo;
+  document.getElementById('chartTitle2').textContent = 'RRM Pipeline vs. RRM Ganho — por '+periodo;
+  renderBarChart('chartCount', buckets, 'criados', 'ganhos', 'var(--blue)', 'var(--green)', function(v){return v;});
+  renderBarChart('chartRRM', buckets, 'rrmPipeline', 'rrmGanho', 'var(--orange)', 'var(--green)', brlShort);
+}
+document.getElementById('subMensal').addEventListener('click', function(){
+  evoMode="mensal";
+  document.getElementById('subMensal').classList.add('active');
+  document.getElementById('subSemanal').classList.remove('active');
+  renderEvolucao();
+});
+document.getElementById('subSemanal').addEventListener('click', function(){
+  evoMode="semanal";
+  document.getElementById('subSemanal').classList.add('active');
+  document.getElementById('subMensal').classList.remove('active');
+  renderEvolucao();
+});
+
+// ---- Ranking RRM tab ----
+function renderRanking(){
+  var list = abertos.slice().sort(function(a,b){ return b.rrm-a.rrm; });
+  var html = list.map(function(d, i){
+    var pctMeta = (d.rrm/META_RRM*100).toFixed(2).replace('.',',')+'%';
+    return '<div class="rank-row">'+
+      '<div class="rank-pos">'+(i+1)+'</div>'+
+      '<div class="rank-main">'+
+        '<div class="rank-name">'+esc(d.nome)+(d.tier?' <span class="pill pill-gold">'+esc(d.tier)+'</span>':'')+'</div>'+
+        '<div class="rank-meta">'+fmtDate(d.data)+' · '+esc(d.resp)+' · '+pctMeta+' da meta</div>'+
+        (d.comentario ? '<div class="rank-comment">'+esc(d.comentario)+'</div>' : '')+
+      '</div>'+
+      '<div class="rank-rrm"><b>'+brl(d.rrm)+'</b><span>RRM mensal</span></div>'+
+    '</div>';
+  }).join('');
+  document.getElementById('rankingList').innerHTML = html;
+}
+renderRanking();
+
+// ---- tabs ----
+function setTab(tab){
+  document.getElementById('tabNegocios').classList.toggle('active', tab==="negocios");
+  document.getElementById('tabEvolucao').classList.toggle('active', tab==="evolucao");
+  document.getElementById('tabRanking').classList.toggle('active', tab==="ranking");
+  document.getElementById('negociosView').hidden = tab!=="negocios";
+  document.getElementById('evolucaoView').hidden = tab!=="evolucao";
+  document.getElementById('rankingView').hidden = tab!=="ranking";
+  if(tab==="evolucao") renderEvolucao();
+}
+document.getElementById('tabNegocios').addEventListener('click', function(){ setTab('negocios'); });
+document.getElementById('tabEvolucao').addEventListener('click', function(){ setTab('evolucao'); });
+document.getElementById('tabRanking').addEventListener('click', function(){ setTab('ranking'); });
+
+})();
+</script>
+</body>
+</html>
