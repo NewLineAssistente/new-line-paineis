@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Painel de Obras DASA</title>
+<meta name="claude:search" content="Painel de obras da DASA por estado: mapa do Brasil em grade com cada UF colorida pelo número de obras, lista e ficha de cada obra com endereço, CEP, técnico, cronograma (Gantt simples) e status. Cadastro de novas obras direto no painel, sincronizado em tempo real via Firebase entre todos que o abrirem.">
+<style>
+:root{
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F3F5F3; --surface:#FFFFFF; --surface-2:#F7F8F6;
+  --fg:#1C2420; --fg-muted:#5B685F; --border:#DCE3DD;
+  --brand:#113B2E; --brand-fg:#FFFFFF; --gold:#E9A342;
+  --blue:#2E6FB8; --blue-bg:#E3EEF9;
+  --orange:#C97A1E; --orange-bg:#FBEBD8;
+  --green:#2E7D4F; --green-bg:#E2F2E8;
+  --danger:#B3261E; --danger-bg:#FBE2E0;
+  --muted-bg:#ECEFEC;
+  --map-0:#E3E8E3; --map-1:#CFE4D4; --map-2:#9FCBA9; --map-3:#5FA876; --map-4:#2E7D4F;
+  --map-fg-light:#1C2420; --map-fg-dark:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#131815; --surface:#1C2420; --surface-2:#20291F;
+    --fg:#ECF1ED; --fg-muted:#9BAAA0; --border:#334038;
+    --brand:#1C5940; --brand-fg:#FFFFFF; --gold:#F0B55C;
+    --blue:#6FA8E0; --blue-bg:#1E2D3D;
+    --orange:#E0A55E; --orange-bg:#3A2C1A;
+    --green:#6FC190; --green-bg:#1C3324;
+    --danger:#F0847A; --danger-bg:#3B1E1C;
+    --muted-bg:#262F28;
+    --map-0:#222B23; --map-1:#223B2A; --map-2:#2C5A3C; --map-3:#3C8458; --map-4:#6FC190;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#131815; --surface:#1C2420; --surface-2:#20291F;
+  --fg:#ECF1ED; --fg-muted:#9BAAA0; --border:#334038;
+  --brand:#1C5940; --brand-fg:#FFFFFF; --gold:#F0B55C;
+  --blue:#6FA8E0; --blue-bg:#1E2D3D;
+  --orange:#E0A55E; --orange-bg:#3A2C1A;
+  --green:#6FC190; --green-bg:#1C3324;
+  --danger:#F0847A; --danger-bg:#3B1E1C;
+  --muted-bg:#262F28;
+  --map-0:#222B23; --map-1:#223B2A; --map-2:#2C5A3C; --map-3:#3C8458; --map-4:#6FC190;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 'Inter',system-ui,sans-serif;}
+h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;}
+img{max-width:100%;}
+[hidden]{display:none!important;}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+.hero{background:var(--brand);color:var(--brand-fg);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:22px;}
+.hero .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;}
+.hero h1{font-size:1.5rem;font-weight:600;letter-spacing:.2px;}
+.hero p{margin:.3rem 0 0;color:#D8E6DD;font-size:.9rem;}
+.sync-badge{font-size:.72rem;margin:.3rem 0 0;color:#D8E6DD;}
+.sync-badge::before{content:"●";margin-right:5px;}
+.sync-badge.sync-live::before{color:#8FE0A8;}
+.sync-badge.sync-local::before{color:#D8E6DD;opacity:.5;}
+.sync-badge.sync-error::before{color:var(--danger);}
+main{padding:22px 0 60px;}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:22px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+.stat b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums;font-family:'Space Grotesk',sans-serif;}
+.stat span{color:var(--fg-muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;}
+.layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:20px;align-items:start;}
+@media (max-width:860px){.layout{grid-template-columns:1fr;}}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;}
+.panel h2{font-size:1.05rem;margin-bottom:12px;}
+.map-legend{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--fg-muted);margin-top:10px;flex-wrap:wrap;}
+.map-legend i{width:14px;height:10px;border-radius:2px;display:inline-block;}
+.uf-cell{cursor:pointer;}
+.uf-cell rect{stroke:var(--surface);stroke-width:2;}
+.uf-cell text{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:11px;pointer-events:none;}
+.uf-cell.selected rect{stroke:var(--gold);stroke-width:3;}
+.toolbar-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.btn{appearance:none;border:1px solid transparent;border-radius:8px;padding:.55rem 1rem;font:inherit;font-weight:600;cursor:pointer;font-size:.86rem;}
+.btn-brand{background:var(--brand);color:var(--brand-fg);}
+.btn-ghost{background:transparent;color:var(--fg);border-color:var(--border);}
+.btn-ghost:hover{background:var(--surface-2);}
+.btn-danger{background:var(--danger-bg);color:var(--danger);}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:.3rem .7rem;font-size:.78rem;color:var(--fg-muted);}
+.chip button{appearance:none;border:none;background:none;color:inherit;cursor:pointer;font:inherit;font-weight:700;padding:0;}
+.search{width:100%;padding:.55rem .8rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;margin-bottom:12px;}
+.list{display:flex;flex-direction:column;gap:10px;max-height:640px;overflow-y:auto;}
+.obra-card{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;}
+.obra-card:hover{border-color:var(--brand);}
+.obra-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.obra-top h3{font-size:.95rem;line-height:1.3;}
+.pill{font-size:.66rem;font-weight:700;padding:.22rem .5rem;border-radius:999px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;flex:none;}
+.pill-blue{background:var(--blue-bg);color:var(--blue);}
+.pill-orange{background:var(--orange-bg);color:var(--orange);}
+.pill-green{background:var(--green-bg);color:var(--green);}
+.obra-meta{font-size:.78rem;color:var(--fg-muted);margin-top:4px;}
+.empty{text-align:center;padding:50px 16px;color:var(--fg-muted);}
+.empty h3{color:var(--fg);margin-bottom:6px;}
+.gantt-track{position:relative;height:26px;background:var(--muted-bg);border-radius:6px;margin:10px 0;overflow:hidden;}
+.gantt-bar{position:absolute;top:0;bottom:0;background:var(--gold);border-radius:6px;display:flex;align-items:center;padding:0 8px;font-size:.7rem;font-weight:700;color:#2B2008;white-space:nowrap;overflow:hidden;}
+.gantt-today{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--brand);}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:.78rem;font-weight:600;color:var(--fg-muted);margin-bottom:4px;}
+.field input,.field select,.field textarea{width:100%;padding:.55rem .7rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;}
+.field textarea{resize:vertical;min-height:64px;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.overlay{position:fixed;inset:0;background:rgba(10,16,12,.5);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto;z-index:50;}
+.overlay[hidden]{display:none;}
+.modal{background:var(--surface);border-radius:14px;padding:20px;max-width:460px;width:100%;margin-top:40px;}
+.modal h3{margin-bottom:12px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+.detail-row{display:flex;justify-content:space-between;gap:10px;font-size:.85rem;padding:6px 0;border-bottom:1px solid var(--border);}
+.detail-row span:first-child{color:var(--fg-muted);}
+.detail-row:last-of-type{border-bottom:none;}
+.hint{font-size:.74rem;color:var(--fg-muted);margin-top:-6px;margin-bottom:10px;}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Painel de Obras — DASA</h1>
+      <p>Obras em andamento por estado, com endereço, técnico e cronograma</p>
+      <p class="sync-badge sync-local" id="syncBadge">Conectando…</p>
+    </div>
+    <button type="button" class="btn btn-brand" id="btnNovaObra">+ Nova obra</button>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="stats" id="stats"></div>
+
+  <div class="layout">
+    <div class="panel">
+      <h2>Mapa por estado</h2>
+      <svg id="mapSvg" viewBox="0 0 440 400" style="width:100%;height:auto;"></svg>
+      <div class="map-legend" id="mapLegend"></div>
+      <div id="ufChipWrap" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar-row">
+        <h2 id="listTitle">Todas as obras</h2>
+      </div>
+      <input type="text" class="search" id="searchInput" placeholder="Buscar por cliente, cidade ou técnico...">
+      <div class="list" id="obrasList"></div>
+    </div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" id="modalBody"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
+  onSnapshot, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD7pkb98Comzv-XIwApAiOfBhLsCrGzwUY",
+  authDomain: "painel-dasa.firebaseapp.com",
+  projectId: "painel-dasa",
+  storageBucket: "painel-dasa.firebasestorage.app",
+  messagingSenderId: "1080276100026",
+  appId: "1:1080276100026:web:3af14889e72716f4907383"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const OBRAS_COL = "obras_dasa";
+
+// ---------------------------------------------------------------------------
+// UF data: full names + CEP-prefix lookup (approximate Correios macro-ranges;
+// always editable by the person filling the form, this is just a suggestion).
+// ---------------------------------------------------------------------------
+const UF_NOME = {
+  AC:"Acre", AL:"Alagoas", AP:"Amapá", AM:"Amazonas", BA:"Bahia", CE:"Ceará",
+  DF:"Distrito Federal", ES:"Espírito Santo", GO:"Goiás", MA:"Maranhão",
+  MT:"Mato Grosso", MS:"Mato Grosso do Sul", MG:"Minas Gerais", PA:"Pará",
+  PB:"Paraíba", PR:"Paraná", PE:"Pernambuco", PI:"Piauí", RJ:"Rio de Janeiro",
+  RN:"Rio Grande do Norte", RS:"Rio Grande do Sul", RO:"Rondônia", RR:"Roraima",
+  SC:"Santa Catarina", SP:"São Paulo", SE:"Sergipe", TO:"Tocantins"
+};
+
+function ufFromCep(cepRaw){
+  const cep = String(cepRaw||"").replace(/\D/g,"");
+  if(cep.length < 2) return "";
+  const p3 = cep.slice(0,3);
+  const p2 = cep.slice(0,2);
+  // explicit 3-digit exceptions inside a wider 2-digit band
+  if(p3 >= "689" && p3 <= "689") return "AP";
+  if(p3 >= "693" && p3 <= "693") return "RR";
+  if(p3 >= "699" && p3 <= "699") return "AC";
+  if(p3 >= "768" && p3 <= "769") return "RO";
+  if(p3 >= "789" && p3 <= "789") return "RO";
+  const n = parseInt(p2,10);
+  const ranges = [
+    [0,19,"SP"],[20,28,"RJ"],[29,29,"ES"],[30,39,"MG"],[40,48,"BA"],[49,49,"SE"],
+    [50,56,"PE"],[57,57,"AL"],[58,58,"PB"],[59,59,"RN"],[60,63,"CE"],[64,64,"PI"],
+    [65,65,"MA"],[66,68,"PA"],[69,69,"AM"],[70,72,"DF"],[73,76,"GO"],[77,77,"TO"],
+    [78,78,"MT"],[79,79,"MS"],[80,87,"PR"],[88,89,"SC"],[90,99,"RS"]
+  ];
+  for(const [lo,hi,uf] of ranges){ if(n>=lo && n<=hi) return uf; }
+  return "";
+}
+
+// ---------------------------------------------------------------------------
+// Grid-map layout: Brazil as a tile cartogram (not a geographic map — no
+// external geo file is loadable here), each UF placed at roughly its real
+// relative position so the shape still reads as "Brazil".
+// ---------------------------------------------------------------------------
+const UF_GRID = {
+  RR:[4,0], AP:[7,0],
+  AM:[2,1], PA:[5,1], MA:[7,1], CE:[9,1], RN:[10,1],
+  AC:[1,2], RO:[2,2], TO:[5,2], PI:[7,2], PE:[8,2], PB:[10,2],
+  MT:[3,3], BA:[7,3], SE:[8,3], AL:[9,3],
+  MS:[3,4], GO:[5,4], DF:[6,4],
+  MG:[6,5], ES:[8,5],
+  SP:[5,6], RJ:[7,6],
+  PR:[5,7],
+  SC:[5,8],
+  RS:[5,9]
+};
+const CELL = 36, GAP = 4, PAD = 6;
+
+function addDays(iso, n){
+  const d = new Date(iso+"T00:00:00Z");
+  d.setUTCDate(d.getUTCDate()+n);
+  return d.toISOString().slice(0,10);
+}
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function fmt(iso){
+  if(!iso) return "—";
+  const p = iso.split("-");
+  return p[2]+"/"+p[1]+"/"+p[0].slice(2);
+}
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function daysBetween(a,b){
+  return Math.round((new Date(b+"T00:00:00Z") - new Date(a+"T00:00:00Z"))/86400000);
+}
+
+function statusInfo(status){
+  return {
+    planejada:  {label:"Planejada",     cls:"pill-blue"},
+    andamento:  {label:"Em andamento",  cls:"pill-orange"},
+    concluida:  {label:"Concluída",     cls:"pill-green"}
+  }[status] || {label:status||"—", cls:"pill-blue"};
+}
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+let obras = [];           // live from Firestore
+let selectedUf = null;    // null = all states
+let searchQuery = "";
+let liveOk = false;
+
+function setSyncState(state, label){
+  const el = document.getElementById("syncBadge");
+  const labels = {
+    local:"Conectando…",
+    live:"Sincronizado em tempo real",
+    error:"Sem conexão com o banco — verifique as regras do Firestore"
+  };
+  el.textContent = label || labels[state] || "";
+  el.className = "sync-badge sync-"+state;
+}
+
+function filteredObras(){
+  const q = searchQuery.trim().toLowerCase();
+  return obras.filter(o=>{
+    if(selectedUf && o.uf !== selectedUf) return false;
+    if(q){
+      const hay = [o.cliente,o.cidade,o.tecnico,o.endereco].join(" ").toLowerCase();
+      if(hay.indexOf(q)===-1) return false;
+    }
+    return true;
+  }).sort((a,b)=> (a.dataInicio||"") < (b.dataInicio||"") ? 1 : -1);
+}
+
+function countsByUf(){
+  const c = {};
+  obras.forEach(o=>{ if(o.uf) c[o.uf] = (c[o.uf]||0)+1; });
+  return c;
+}
+
+function renderStats(){
+  const total = obras.length;
+  const emAndamento = obras.filter(o=>o.status==="andamento").length;
+  const concluidas = obras.filter(o=>o.status==="concluida").length;
+  const estados = new Set(obras.map(o=>o.uf).filter(Boolean)).size;
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><b>${total}</b><span>Obras</span></div>
+    <div class="stat"><b>${emAndamento}</b><span>Em andamento</span></div>
+    <div class="stat"><b>${concluidas}</b><span>Concluídas</span></div>
+    <div class="stat"><b>${estados}</b><span>Estados</span></div>
+  `;
+}
+
+function colorForCount(n, max){
+  if(!n) return "var(--map-0)";
+  if(max<=1) return "var(--map-4)";
+  const ratio = n/max;
+  if(ratio>0.75) return "var(--map-4)";
+  if(ratio>0.5) return "var(--map-3)";
+  if(ratio>0.25) return "var(--map-2)";
+  return "var(--map-1)";
+}
+
+function renderMap(){
+  const counts = countsByUf();
+  const max = Math.max(1, ...Object.values(counts));
+  const svg = document.getElementById("mapSvg");
+  let html = "";
+  Object.entries(UF_GRID).forEach(([uf,[col,row]])=>{
+    const n = counts[uf]||0;
+    const x = PAD + col*(CELL+GAP);
+    const y = PAD + row*(CELL+GAP);
+    const fill = colorForCount(n, max);
+    const selected = selectedUf===uf ? " selected" : "";
+    const fg = n>0 ? "var(--map-fg-dark)" : "var(--map-fg-light)";
+    html += `<g class="uf-cell${selected}" data-uf="${uf}" tabindex="0" role="button" aria-label="${UF_NOME[uf]}: ${n} obra(s)">
+      <rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" rx="6" fill="${fill}"></rect>
+      <text x="${x+CELL/2}" y="${y+CELL/2-2}" text-anchor="middle" fill="${fg}">${uf}</text>
+      <text x="${x+CELL/2}" y="${y+CELL/2+13}" text-anchor="middle" font-size="9" fill="${fg}" opacity="${n>0?1:0.6}">${n||""}</text>
+    </g>`;
+  });
+  svg.innerHTML = html;
+  svg.querySelectorAll(".uf-cell").forEach(cell=>{
+    cell.addEventListener("click", ()=>{
+      const uf = cell.getAttribute("data-uf");
+      selectedUf = selectedUf===uf ? null : uf;
+      renderMap();
+      renderUfChip();
+      renderList();
+    });
+  });
+  document.getElementById("mapLegend").innerHTML = `
+    <span>Nº de obras:</span>
+    <i style="background:var(--map-0)"></i><span>0</span>
+    <i style="background:var(--map-1)"></i>
+    <i style="background:var(--map-2)"></i>
+    <i style="background:var(--map-3)"></i>
+    <i style="background:var(--map-4)"></i><span>mais</span>
+  `;
+}
+
+function renderUfChip(){
+  const wrap = document.getElementById("ufChipWrap");
+  if(!selectedUf){ wrap.innerHTML = ""; return; }
+  wrap.innerHTML = `<span class="chip">${UF_NOME[selectedUf]||selectedUf} <button type="button" id="clearUf">✕</button></span>`;
+  document.getElementById("clearUf").addEventListener("click", ()=>{
+    selectedUf = null; renderMap(); renderUfChip(); renderList();
+  });
+}
+
+function renderList(){
+  const list = filteredObras();
+  document.getElementById("listTitle").textContent = selectedUf
+    ? `Obras em ${UF_NOME[selectedUf]||selectedUf} (${list.length})`
+    : `Todas as obras (${list.length})`;
+  const el = document.getElementById("obrasList");
+  if(!list.length){
+    el.innerHTML = `<div class="empty">
+      <h3>${obras.length ? "Nenhuma obra encontrada" : "Nenhuma obra cadastrada ainda"}</h3>
+      <p>${obras.length ? "Tente limpar a busca ou o filtro de estado." : "Clique em “+ Nova obra” para cadastrar a primeira."}</p>
+    </div>`;
+    return;
+  }
+  el.innerHTML = list.map(o=>{
+    const st = statusInfo(o.status);
+    return `<div class="obra-card" data-id="${esc(o.id)}">
+      <div class="obra-top"><h3>${esc(o.cliente||"(sem nome)")}</h3><span class="pill ${st.cls}">${st.label}</span></div>
+      <div class="obra-meta">${esc(o.cidade||"")}${o.cidade&&o.uf?" / ":""}${esc(o.uf||"")} · Técnico: ${esc(o.tecnico||"—")}</div>
+    </div>`;
+  }).join("");
+  el.querySelectorAll(".obra-card").forEach(card=>{
+    card.addEventListener("click", ()=>{
+      const o = obras.find(x=>x.id===card.getAttribute("data-id"));
+      if(o) openDetail(o);
+    });
+  });
+}
+
+function renderAll(){
+  renderStats();
+  renderMap();
+  renderUfChip();
+  renderList();
+}
+
+document.getElementById("searchInput").addEventListener("input", e=>{
+  searchQuery = e.target.value;
+  renderList();
+});
+
+// ---------------------------------------------------------------------------
+// Modal: detail / edit / new
+// ---------------------------------------------------------------------------
+function closeModal(){ document.getElementById("overlay").hidden = true; document.getElementById("modalBody").innerHTML=""; }
+document.getElementById("overlay").addEventListener("click", e=>{ if(e.target.id==="overlay") closeModal(); });
+
+function openDetail(o){
+  const st = statusInfo(o.status);
+  const inicio = o.dataInicio||"";
+  const dur = Number(o.duracaoDias)||0;
+  const fim = inicio ? addDays(inicio, dur) : "";
+  let ganttHtml = "";
+  if(inicio && fim){
+    const today = todayISO();
+    const rangeStart = inicio < today ? inicio : addDays(inicio,-2);
+    const rangeEnd = fim > today ? addDays(fim,2) : addDays(today,2);
+    const total = Math.max(1, daysBetween(rangeStart, rangeEnd));
+    const left = (daysBetween(rangeStart, inicio)/total)*100;
+    const width = Math.max(2,(daysBetween(inicio, fim)/total)*100);
+    const todayLeft = (daysBetween(rangeStart, today)/total)*100;
+    ganttHtml = `<div class="gantt-track">
+        <div class="gantt-bar" style="left:${left}%;width:${width}%">${fmt(inicio)} – ${fmt(fim)}</div>
+        ${today>=rangeStart&&today<=rangeEnd?`<div class="gantt-today" style="left:${todayLeft}%"></div>`:""}
+      </div>
+      <div class="hint">Duração estimada: ${dur} dia(s) · hoje é ${fmt(today)}</div>`;
+  }
+  document.getElementById("modalBody").innerHTML = `
+    <h3>${esc(o.cliente||"(sem nome)")} <span class="pill ${st.cls}" style="margin-left:6px;">${st.label}</span></h3>
+    <div class="detail-row"><span>Endereço</span><span>${esc(o.endereco||"—")}</span></div>
+    <div class="detail-row"><span>CEP</span><span>${esc(o.cep||"—")}</span></div>
+    <div class="detail-row"><span>Cidade / UF</span><span>${esc(o.cidade||"—")} / ${esc(o.uf||"—")}</span></div>
+    <div class="detail-row"><span>Técnico</span><span>${esc(o.tecnico||"—")}</span></div>
+    <div class="detail-row"><span>Início</span><span>${fmt(inicio)}</span></div>
+    <div class="detail-row"><span>Previsão de fim</span><span>${fmt(fim)}</span></div>
+    ${ganttHtml}
+    ${o.observacoes ? `<div class="hint" style="margin-top:10px;">${esc(o.observacoes)}</div>` : ""}
+    <div class="modal-actions">
+      <button type="button" class="btn btn-danger" id="btnDelObra">Excluir</button>
+      <button type="button" class="btn btn-ghost" id="btnEditObra">Editar</button>
+      <button type="button" class="btn btn-brand" id="btnCloseDetail">Fechar</button>
+    </div>
+  `;
+  document.getElementById("overlay").hidden = false;
+  document.getElementById("btnCloseDetail").addEventListener("click", closeModal);
+  document.getElementById("btnEditObra").addEventListener("click", ()=> openForm(o));
+  document.getElementById("btnDelObra").addEventListener("click", async ()=>{
+    document.getElementById("btnDelObra").textContent = "Excluindo…";
+    try{ await deleteDoc(doc(db, OBRAS_COL, o.id)); closeModal(); }
+    catch(e){ alert("Não consegui excluir. Confira as regras do Firestore."); }
+  });
+}
+
+function formHtml(o){
+  const cep = o?.cep||"";
+  const uf = o?.uf||"";
+  return `
+    <h3>${o ? "Editar obra" : "Nova obra"}</h3>
+    <div class="field">
+      <label>Cliente / Unidade</label>
+      <input type="text" id="fCliente" value="${esc(o?.cliente||"")}" placeholder="ex.: DASA – Leblon Ataulfo de Paiva 566">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>CEP</label>
+        <input type="text" id="fCep" value="${esc(cep)}" placeholder="00000-000">
+      </div>
+      <div class="field">
+        <label>Estado (UF)</label>
+        <select id="fUf">
+          <option value="">—</option>
+          ${Object.entries(UF_NOME).map(([k,v])=>`<option value="${k}" ${uf===k?"selected":""}>${k} — ${v}</option>`).join("")}
+        </select>
+      </div>
+    </div>
+    <div class="hint">O estado é sugerido pelo CEP ao sair do campo — pode corrigir se precisar.</div>
+    <div class="field">
+      <label>Cidade</label>
+      <input type="text" id="fCidade" value="${esc(o?.cidade||"")}" placeholder="ex.: Rio de Janeiro">
+    </div>
+    <div class="field">
+      <label>Endereço completo</label>
+      <input type="text" id="fEndereco" value="${esc(o?.endereco||"")}" placeholder="Rua, número, bairro">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Técnico responsável</label>
+        <input type="text" id="fTecnico" value="${esc(o?.tecnico||"")}">
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <select id="fStatus">
+          <option value="planejada" ${o?.status==="planejada"?"selected":""}>Planejada</option>
+          <option value="andamento" ${!o||o?.status==="andamento"?"selected":""}>Em andamento</option>
+          <option value="concluida" ${o?.status==="concluida"?"selected":""}>Concluída</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Data de início</label>
+        <input type="date" id="fInicio" value="${esc(o?.dataInicio||"")}">
+      </div>
+      <div class="field">
+        <label>Duração estimada (dias)</label>
+        <input type="number" id="fDuracao" min="1" value="${esc(o?.duracaoDias||"")}">
+      </div>
+    </div>
+    <div class="field">
+      <label>Observações</label>
+      <textarea id="fObs">${esc(o?.observacoes||"")}</textarea>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="btnCancelForm">Cancelar</button>
+      <button type="button" class="btn btn-brand" id="btnSaveForm">Salvar</button>
+    </div>
+  `;
+}
+
+function openForm(o){
+  document.getElementById("modalBody").innerHTML = formHtml(o);
+  document.getElementById("overlay").hidden = false;
+  document.getElementById("fCep").addEventListener("blur", e=>{
+    const guess = ufFromCep(e.target.value);
+    if(guess) document.getElementById("fUf").value = guess;
+  });
+  document.getElementById("btnCancelForm").addEventListener("click", closeModal);
+  document.getElementById("btnSaveForm").addEventListener("click", async ()=>{
+    const data = {
+      cliente: document.getElementById("fCliente").value.trim(),
+      cep: document.getElementById("fCep").value.trim(),
+      uf: document.getElementById("fUf").value,
+      cidade: document.getElementById("fCidade").value.trim(),
+      endereco: document.getElementById("fEndereco").value.trim(),
+      tecnico: document.getElementById("fTecnico").value.trim(),
+      status: document.getElementById("fStatus").value,
+      dataInicio: document.getElementById("fInicio").value,
+      duracaoDias: Number(document.getElementById("fDuracao").value)||0,
+      observacoes: document.getElementById("fObs").value.trim()
+    };
+    if(!data.cliente){ alert("Informe o cliente/unidade."); return; }
+    const btn = document.getElementById("btnSaveForm");
+    btn.textContent = "Salvando…"; btn.disabled = true;
+    try{
+      if(o && o.id){
+        await updateDoc(doc(db, OBRAS_COL, o.id), data);
+      } else {
+        data.createdAt = serverTimestamp();
+        await addDoc(collection(db, OBRAS_COL), data);
+      }
+      closeModal();
+    }catch(e){
+      alert("Não consegui salvar. Confira a configuração e as regras do Firestore.\n"+(e&&e.message?e.message:""));
+      btn.textContent = "Salvar"; btn.disabled = false;
+    }
+  });
+}
+
+document.getElementById("btnNovaObra").addEventListener("click", ()=> openForm(null));
+
+// ---------------------------------------------------------------------------
+// Live data
+// ---------------------------------------------------------------------------
+try{
+  onSnapshot(collection(db, OBRAS_COL), snap=>{
+    obras = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    liveOk = true;
+    setSyncState("live");
+    renderAll();
+  }, err=>{
+    setSyncState("error");
+    console.error(err);
+  });
+}catch(e){
+  setSyncState("error");
+  console.error(e);
+}
+
+renderAll();
+</script>
+</body>
+</html>
