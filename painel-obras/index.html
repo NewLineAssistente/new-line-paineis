@@ -1,0 +1,899 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Painel de Obras</title>
+<style>
+:root{
+  --bg:#F3F5F3; --surface:#FFFFFF; --surface-2:#F7F8F6;
+  --fg:#1C2420; --fg-muted:#5B685F; --border:#DCE3DD;
+  --brand:#113B2E; --brand-fg:#FFFFFF; --gold:#E9A342;
+  --blue:#2E6FB8; --blue-bg:#E3EEF9;
+  --orange:#C97A1E; --orange-bg:#FBEBD8;
+  --green:#2E7D4F; --green-bg:#E2F2E8;
+  --danger:#B3261E; --danger-bg:#FBE2E0;
+  --muted-bg:#ECEFEC;
+  --gold-bg:#FBF1DC; --goldtext:#8A5A12;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131815; --surface:#1C2420; --surface-2:#20291F;
+    --fg:#ECF1ED; --fg-muted:#9BAAA0; --border:#334038;
+    --brand:#1C5940; --brand-fg:#FFFFFF; --gold:#F0B55C;
+    --blue:#6FA8E0; --blue-bg:#1E2D3D;
+    --orange:#E0A55E; --orange-bg:#3A2C1A;
+    --green:#6FC190; --green-bg:#1C3324;
+    --danger:#F0847A; --danger-bg:#3B1E1C;
+    --muted-bg:#262F28;
+    --gold-bg:#3A2E12; --goldtext:#F0B55C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131815; --surface:#1C2420; --surface-2:#20291F;
+  --fg:#ECF1ED; --fg-muted:#9BAAA0; --border:#334038;
+  --brand:#1C5940; --brand-fg:#FFFFFF; --gold:#F0B55C;
+  --blue:#6FA8E0; --blue-bg:#1E2D3D;
+  --orange:#E0A55E; --orange-bg:#3A2C1A;
+  --green:#6FC190; --green-bg:#1C3324;
+  --danger:#F0847A; --danger-bg:#3B1E1C;
+  --muted-bg:#262F28;
+  --gold-bg:#3A2E12; --goldtext:#F0B55C;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 'Inter',system-ui,sans-serif;}
+h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+.hero{background:var(--brand);color:var(--brand-fg);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:22px;}
+.hero .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;}
+.hero h1{font-size:1.5rem;font-weight:600;letter-spacing:.2px;}
+.hero p{margin:.3rem 0 0;color:#D8E6DD;font-size:.9rem;}
+.sync-badge::before{content:"●";margin-right:5px;}
+.sync-badge.sync-live::before{color:#8FE0A8;}
+.sync-badge.sync-error::before{color:var(--danger);}
+.sync-badge.sync-local::before{color:#D8E6DD;opacity:.5;}
+main{padding:22px 0 60px;}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:22px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;appearance:none;font:inherit;text-align:left;cursor:pointer;}
+.stat:hover{background:var(--surface-2);}
+.stat.active{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset;}
+.stat b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums;font-family:'Space Grotesk',sans-serif;}
+.stat span{color:var(--fg-muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;}
+.stat.warn b{color:var(--danger);}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.toolbar h2{font-size:1.05rem;color:var(--fg-muted);font-weight:600;}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.tab-btn{appearance:none;border:1px solid var(--border);background:var(--surface);color:var(--fg-muted);border-radius:999px;padding:.45rem 1rem;font:inherit;font-weight:600;font-size:.82rem;cursor:pointer;}
+.tab-btn.active{background:var(--brand);color:var(--brand-fg);border-color:var(--brand);}
+.search{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.search input{width:100%;max-width:340px;padding:.55rem .8rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--fg-muted);margin-bottom:16px;}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;position:relative;}
+.card.late{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger) inset;}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.card-top h3{font-size:1.05rem;line-height:1.25;}
+.pill{font-size:.68rem;font-weight:700;padding:.25rem .55rem;border-radius:999px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;}
+.pill-green{background:var(--green-bg);color:var(--green);}
+.pill-orange{background:var(--orange-bg);color:var(--orange);}
+.pill-red{background:var(--danger-bg);color:var(--danger);}
+.pill-muted{background:var(--muted-bg);color:var(--fg-muted);}
+.pill-gold{background:var(--gold-bg);color:var(--goldtext);}
+.phasebar{display:flex;height:8px;border-radius:5px;overflow:hidden;margin:12px 0 4px;background:var(--muted-bg);}
+.phasebar div{height:100%;}
+.phase-label{font-size:.76rem;color:var(--fg-muted);margin-bottom:10px;}
+.dates{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:.76rem;margin-bottom:10px;}
+.dates div b{display:block;color:var(--fg);font-size:.82rem;font-variant-numeric:tabular-nums;}
+.dates div span{color:var(--fg-muted);text-transform:uppercase;font-size:.65rem;letter-spacing:.03em;}
+.alert{background:var(--danger-bg);color:var(--danger);border-radius:8px;padding:8px 10px;font-size:.8rem;margin-bottom:10px;}
+.note{border-radius:8px;padding:8px 10px;font-size:.8rem;margin-bottom:10px;}
+.card-action{margin-top:4px;margin-bottom:10px;display:flex;gap:6px;}
+.card-action button{flex:1;font-size:.8rem;padding:.45rem .7rem;}
+details{margin-top:6px;}
+summary{cursor:pointer;font-size:.8rem;color:var(--fg-muted);font-weight:600;list-style:none;display:flex;align-items:center;gap:5px;}
+summary::-webkit-details-marker{display:none;}
+summary::before{content:"▸";transition:transform .15s;}
+details[open] summary::before{transform:rotate(90deg);}
+.stagelist{margin-top:10px;display:flex;flex-direction:column;gap:4px;max-height:280px;overflow-y:auto;}
+.stage-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;font-size:.78rem;cursor:pointer;}
+.stage-row:hover{background:var(--surface-2);}
+.stage-row.current{background:var(--surface-2);}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;}
+.dot.done{background:var(--green);}
+.dot.now{background:var(--gold);}
+.dot.pending{background:var(--border);}
+.stage-abbr{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:.68rem;width:34px;flex:none;color:var(--fg-muted);}
+.stage-desc{flex:1;min-width:0;}
+.stage-date{flex:none;color:var(--fg-muted);font-variant-numeric:tabular-nums;font-size:.72rem;}
+.empty{text-align:center;padding:60px 20px;color:var(--fg-muted);grid-column:1/-1;}
+.empty h3{color:var(--fg);margin-bottom:6px;}
+.btn{appearance:none;border:1px solid transparent;border-radius:8px;padding:.5rem .9rem;font:inherit;font-weight:600;cursor:pointer;}
+.btn-ghost{background:transparent;color:var(--fg);border-color:var(--border);}
+.btn-ghost:hover{background:var(--surface-2);}
+.btn-brand{background:var(--brand);color:var(--brand-fg);}
+.btn-danger{background:var(--danger-bg);color:var(--danger);}
+/* Kanban */
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start;}
+.kanban-col{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px;min-height:120px;}
+.kanban-col h3{font-size:.85rem;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:10px;display:flex;justify-content:space-between;}
+.kanban-col .count{background:var(--muted-bg);color:var(--fg-muted);border-radius:999px;padding:.05rem .5rem;font-size:.72rem;}
+.kcard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;}
+.kcard:hover{border-color:var(--brand);}
+.kcard.dragging{opacity:.4;}
+.kanban-col.dragover{outline:2px dashed var(--gold);outline-offset:-2px;}
+.kcard .kclient{font-weight:700;font-size:.82rem;}
+.kcard .kstage{font-size:.78rem;color:var(--fg-muted);margin:.2rem 0;}
+.kcard .kmeta{display:flex;justify-content:space-between;align-items:center;font-size:.68rem;color:var(--fg-muted);margin-top:.4rem;}
+.kcard .ktag{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;}
+@media (max-width:760px){.kanban{grid-template-columns:1fr;}}
+/* Gantt */
+.gantt-subtabs{display:flex;gap:8px;margin-bottom:16px;}
+.client-picker{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.client-pill{appearance:none;border:1px solid var(--border);background:var(--surface);color:var(--fg);border-radius:999px;padding:.4rem .85rem;font:inherit;font-size:.8rem;cursor:pointer;}
+.client-pill.active{background:var(--gold);color:#2B2008;border-color:var(--gold);font-weight:700;}
+.cal-outer{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;}
+.cal-inner{position:relative;min-width:700px;}
+.cal-header{display:flex;position:relative;height:24px;margin-bottom:8px;border-bottom:1px solid var(--border);}
+.cal-week{position:absolute;top:0;font-size:.66rem;color:var(--fg-muted);border-left:1px solid var(--border);padding-left:4px;height:100%;}
+.cal-row{position:relative;height:40px;margin-bottom:8px;}
+.cal-row-label{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;font-weight:600;margin-bottom:4px;}
+.cal-track{position:relative;height:30px;background:var(--muted-bg);border-radius:6px;overflow:hidden;}
+.cal-seg{position:absolute;top:0;height:100%;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;color:#fff;overflow:hidden;white-space:nowrap;cursor:pointer;border-right:1px solid rgba(255,255,255,.35);}
+.cal-today{position:absolute;top:0;bottom:0;width:2px;background:var(--gold);z-index:3;}
+.cal-today-label{position:absolute;top:-16px;font-size:.6rem;font-weight:700;color:var(--gold);transform:translateX(-50%);white-space:nowrap;z-index:3;}
+.cal-grid{position:absolute;inset:0;pointer-events:none;}
+.cal-gridline{position:absolute;top:0;bottom:0;border-left:1px dashed var(--border);}
+/* Modals */
+.overlay{position:fixed;inset:0;background:rgba(10,16,12,.5);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto;z-index:50;}
+.overlay[hidden]{display:none;}
+.modal{background:var(--surface);border-radius:14px;padding:20px;max-width:440px;width:100%;margin-top:40px;}
+.modal h3{margin-bottom:4px;}
+.modal .meta{color:var(--fg-muted);font-size:.78rem;margin-bottom:10px;}
+.modal .desc{font-size:.9rem;margin-bottom:14px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:.78rem;font-weight:600;color:var(--fg-muted);margin-bottom:4px;}
+.field input,.field textarea{width:100%;padding:.55rem .7rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.hint{font-size:.74rem;color:var(--fg-muted);margin-top:-6px;margin-bottom:10px;}
+@media (max-width:480px){.dates{grid-template-columns:1fr 1fr;}.field-row{grid-template-columns:1fr;}}
+</style>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Painel de Obras — New Line</h1>
+      <p id="subtitle">Cronograma de instalação dos clientes em andamento</p>
+      <p id="syncBadge" class="sync-badge sync-local" style="margin:.3rem 0 0;font-size:.72rem;color:#D8E6DD;">Conectando…</p>
+    </div>
+    <button type="button" class="btn btn-brand" id="btnNovoCliente">+ Novo cliente</button>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="stats" id="stats"></div>
+
+  <div class="toolbar">
+    <h2>Clientes</h2>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" id="tabCards" type="button">Clientes</button>
+    <button class="tab-btn" id="tabGantt" type="button">Gantt</button>
+    <button class="tab-btn" id="tabKanban" type="button">Kanban</button>
+  </div>
+
+  <div class="search">
+    <input type="text" id="searchInput" placeholder="Buscar cliente por nome...">
+  </div>
+
+  <div id="cardsView">
+    <div class="legend">
+      <span><i style="background:var(--blue)"></i>Fase 1 — Compra e Alinhamentos</span>
+      <span><i style="background:var(--orange)"></i>Fase 2 — Projeto Técnico e Operacional</span>
+      <span><i style="background:var(--green)"></i>Fase 3 — Faturamento Mensal</span>
+    </div>
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <div id="ganttView" hidden>
+    <div class="gantt-subtabs">
+      <button class="tab-btn active" id="subtabClient" type="button">Por cliente</button>
+      <button class="tab-btn" id="subtabGeral" type="button">Geral</button>
+    </div>
+    <div id="clientPicker" class="client-picker"></div>
+    <div id="ganttWrap"></div>
+  </div>
+
+  <div id="kanbanView" hidden>
+    <div id="kanbanWrap" class="kanban"></div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" id="modalBody"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getFirestore, collection, doc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
+  onSnapshot, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD7pkb98Comzv-XIwApAiOfBhLsCrGzwUY",
+  authDomain: "painel-dasa.firebaseapp.com",
+  projectId: "painel-dasa",
+  storageBucket: "painel-dasa.firebasestorage.app",
+  messagingSenderId: "1080276100026",
+  appId: "1:1080276100026:web:3af14889e72716f4907383"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const CLIENTS_COL = "obras_rj_clients";
+const KANBAN_COL = "obras_rj_kanban_overrides";
+
+// ---- seed data: used once to populate Firestore the very first time the panel runs,
+// and as an offline fallback if the live connection isn't up yet. ----
+// Última atualização: 04/12/2026
+var SEED_DATA = [
+  {id:"canto-do-piraque", nome:"Condomínio Canto do Piraque", C:"2026-11-06", I:"2026-11-16", F:"2026-12-23", ext:0, motivo:"", conclusaoReal:null, termoAceite:null},
+  {id:"george-seurat", nome:"George Seurat", C:"2026-11-06", I:"2026-11-23", F:"2026-12-11", ext:7, motivo:"Atraso no início da obra", conclusaoReal:null, termoAceite:null},
+  {id:"mercurio", nome:"Mercúrio", C:"2026-11-06", I:"2026-11-23", F:"2026-12-04", ext:0, motivo:"", conclusaoReal:null, termoAceite:null},
+  {id:"galeria-hercules", nome:"Galeria Hercules", C:"2026-11-17", I:"2026-12-03", F:"2026-12-04", ext:0, motivo:"", conclusaoReal:null, termoAceite:null},
+  {id:"ufinet", nome:"UFINET", C:"2026-11-30", I:"2026-12-04", F:"2026-12-09", ext:0, motivo:"", conclusaoReal:null, termoAceite:null}
+];
+var liveClients = null; // populated from Firestore once the first snapshot arrives
+function clientsList(){ return liveClients || SEED_DATA; }
+
+var STAGE_TEMPLATE = [
+  {fase:"FASE 1", estagio:"1", abbr:"OP", desc:"Orçamento prévio dos equipamentos (fechamento do contrato)", ini:function(d){return addDays(d.C,0);}, fim:function(d){return addDays(d.C,1);}},
+  {fase:"FASE 1", estagio:"2", abbr:"MI", desc:"Inserir material de infra em compra específica", ini:function(d){return addDays(d.C,1);}, fim:function(d){return addDays(d.C,2);}},
+  {fase:"FASE 1", estagio:"3", abbr:"CC", desc:"Confeccionar calendário de instalação com o Supervisor Técnico", ini:function(d){return addDays(d.C,2);}, fim:function(d){return addDays(d.C,3);}},
+  {fase:"FASE 1", estagio:"4", abbr:"CP", desc:"Conferir proposta e alinhar equipamentos após VT do Supervisor", ini:function(d){return addDays(d.C,3);}, fim:function(d){return addDays(d.C,4);}},
+  {fase:"FASE 2", estagio:"1", abbr:"FN1", desc:"Faturamento da primeira nota de instalação", ini:function(d){return addDays(d.C,4);}, fim:function(d){return addDays(d.C,5);}},
+  {fase:"FASE 2", estagio:"2", abbr:"EQ", desc:"Equipe técnica alinhada e selecionada", ini:function(d){return addDays(d.I,-1);}, fim:function(d){return addDays(d.I,0);}},
+  {fase:"FASE 2", estagio:"3", abbr:"CF", desc:"Conferência de equipamentos e logística", ini:function(d){return addDays(d.I,-1);}, fim:function(d){return addDays(d.I,0);}},
+  {fase:"FASE 2", estagio:"4", abbr:"OB", desc:"Início das obras, configurações e infraestrutura", ini:function(d){return addDays(d.I,0);}, fim:function(d){return addDays(d.F,-2);}},
+  {fase:"FASE 2", estagio:"5a", abbr:"VA1", desc:"VT de Análise 1 (fim da 1ª semana de obra)", ini:function(d){return addDays(d.I,7);}, fim:function(d){return addDays(d.I,8);}},
+  {fase:"FASE 2", estagio:"5b", abbr:"VA2", desc:"VT de Análise 2 (2 dias antes do Plantão)", ini:function(d){return addDays(d.F,-4);}, fim:function(d){return addDays(d.F,-3);}},
+  {fase:"FASE 2", estagio:"6", abbr:"P", desc:"Plantão de Cadastro", ini:function(d){return addDays(d.F,-2);}, fim:function(d){return addDays(d.F,-1);}},
+  {fase:"FASE 2", estagio:"7", abbr:"VTF", desc:"VT Final (testes totais e individuais)", ini:function(d){return addDays(d.F,-1);}, fim:function(d){return addDays(d.F,0);}},
+  {fase:"FASE 2", estagio:"8", abbr:"RE", desc:"Reunião de Entrega do Projeto", ini:function(d){return addDays(d.F2,0);}, fim:function(d){return addDays(d.F2,1);}},
+  {fase:"FASE 2", estagio:"9", abbr:"AT", desc:"Assinatura do Termo de Aceite", ini:function(d){return addDays(d.F2,0);}, fim:function(d){return addDays(d.F2,1);}},
+  {fase:"FASE 3", estagio:"1", abbr:"FC", desc:"Faturamento do Cliente (cobrança mensal)", ini:function(d){return addDays(d.F2,0);}, fim:function(d){return addDays(d.F2,1);}},
+  {fase:"FASE 3", estagio:"2", abbr:"AC", desc:"Acompanhamento de intercorrências (3 meses)", ini:function(d){return addDays(d.F2,0);}, fim:function(d){return addDays(d.F2,90);}},
+  {fase:"FASE 3", estagio:"3", abbr:"PS", desc:"Pesquisa de Satisfação de Implantação", ini:function(d){return addDays(d.F2,90);}, fim:function(d){return addDays(d.F2,91);}}
+];
+
+function addDays(iso, n){
+  var d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0,10);
+}
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function fmt(iso){
+  if(!iso) return "—";
+  var p = iso.split("-");
+  return p[2]+"/"+p[1]+"/"+p[0].slice(2);
+}
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function daysBetween(a,b){
+  var da = new Date(a+"T00:00:00Z").getTime();
+  var dbb = new Date(b+"T00:00:00Z").getTime();
+  return Math.round((dbb-da)/86400000);
+}
+function slugify(s){
+  return String(s||"").toLowerCase()
+    .normalize("NFD").replace(/[̀-ͯ]/g,"")
+    .replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"") || "cliente";
+}
+
+function buildStages(C,I,F,ext,termoAceite,motivo){
+  var d = {C:C, I:I, F:F, F2: termoAceite || addDays(F, ext||0)};
+  var stages = STAGE_TEMPLATE.map(function(t){
+    return {fase:t.fase, estagio:t.estagio, abbr:t.abbr, desc:t.desc, ini:t.ini(d), fim:t.fim(d)};
+  });
+  if(ext && ext>0){
+    var obIdx = stages.findIndex(function(s){ return s.abbr==="OB"; });
+    var obEnd = addDays(F,-2);
+    var atrasoStage = {
+      fase:"FASE 2", estagio:"4b", abbr:"ATR",
+      desc:"Atraso na obra — "+(motivo ? motivo : "motivo não informado")+" ("+ext+" dia(s))",
+      ini: obEnd, fim: addDays(obEnd, ext), atraso:true
+    };
+    if(obIdx>=0) stages.splice(obIdx+1, 0, atrasoStage);
+    else stages.push(atrasoStage);
+  }
+  return stages;
+}
+
+function deriveStatus(p){
+  var today = todayISO();
+  if(p.conclusaoReal){ return {key:"done", label:"Concluído"}; }
+  if(p.termoAceite){
+    var endAC = addDays(p.termoAceite, 90);
+    if(today > endAC){ return {key:"done", label:"Concluído"}; }
+    return {key:"followup", label:"Pós-obra (acompanhamento)"};
+  }
+  var ext = p.ext||0;
+  var F2 = addDays(p.F, ext);
+  if(ext>0 || today > F2){ return {key:"late", label:"Atrasado"}; }
+  if(today < p.C){ return {key:"notstarted", label:"Não iniciado"}; }
+  return {key:"progress", label:"Em andamento"};
+}
+
+function currentPhase(stages){
+  var today = todayISO();
+  var current = null;
+  for(var i=0;i<stages.length;i++){
+    if(stages[i].ini <= today) current = stages[i];
+  }
+  if(!current) return stages[0].fase;
+  return current.fase;
+}
+
+var PHASE_COLOR = {"FASE 1":"var(--blue)", "FASE 2":"var(--orange)", "FASE 3":"var(--green)"};
+var FASE_RESPONSAVEL = {"FASE 1":"João Pedro", "FASE 2":"Lucas", "FASE 3":"João Pedro e Bruna"};
+var STAGE_RESPONSAVEL_OVERRIDE = {"P":"João Pedro"};
+
+function phaseBarHTML(phase){
+  var order = ["FASE 1","FASE 2","FASE 3"];
+  var idx = order.indexOf(phase);
+  var segs = order.map(function(ph,i){
+    var active = i<=idx;
+    var color = active ? PHASE_COLOR[ph] : "var(--muted-bg)";
+    return '<div style="flex:1;background:'+color+'"></div>';
+  }).join("");
+  return '<div class="phasebar">'+segs+'</div><div class="phase-label">'+(phase==="FASE 3"&&idx===2?"Fase 3 — acompanhamento":esc(phase))+'</div>';
+}
+
+function stageAttrs(s, extra){
+  extra = extra || {};
+  var out = 'data-fase="'+esc(s.fase)+'" data-abbr="'+esc(s.abbr||"")+'" data-desc="'+esc(s.desc)+'" data-ini="'+esc(s.ini)+'" data-fim="'+esc(s.fim)+'"';
+  if(s.atraso) out += ' data-atraso="1"';
+  if(extra.client) out += ' data-client="'+esc(extra.client)+'"';
+  if(extra.resp) out += ' data-resp="'+esc(extra.resp)+'"';
+  return out;
+}
+function openStageModal(el){
+  var fase = el.getAttribute("data-fase");
+  var abbr = el.getAttribute("data-abbr");
+  var desc = el.getAttribute("data-desc");
+  var ini = el.getAttribute("data-ini");
+  var fim = el.getAttribute("data-fim");
+  var client = el.getAttribute("data-client");
+  var resp = el.getAttribute("data-resp");
+  var atraso = el.getAttribute("data-atraso")==="1";
+  var dur = Math.max(1, daysBetween(ini, fim));
+  var metaLine = fmt(ini)+' a '+fmt(fim)+' · '+dur+' dia(s)'+(resp?(' · Responsável: '+esc(resp)):'');
+  document.getElementById("modalBody").innerHTML =
+    '<h3>'+(atraso?'⚠ ':'')+(abbr ? esc(abbr)+" — " : "")+esc(fase)+'</h3>'+
+    (client ? '<div class="meta" style="margin-bottom:2px">'+esc(client)+'</div>' : '')+
+    '<div class="meta">'+metaLine+'</div>'+
+    (atraso ? '<div class="alert">⚠ '+esc(desc)+'</div>' : '<div class="desc">'+esc(desc)+'</div>')+
+    '<div class="modal-actions"><button class="btn btn-ghost" id="closeModalBtn">Fechar</button></div>';
+  document.getElementById("overlay").hidden = false;
+  document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+}
+function closeModal(){ document.getElementById("overlay").hidden = true; }
+document.getElementById("overlay").addEventListener("click", function(e){ if(e.target.id==="overlay") closeModal(); });
+document.addEventListener("click", function(e){
+  if(e.target.closest("[data-termo-id]")) return;
+  if(e.target.closest("[data-edit-id]")) return;
+  var el = e.target.closest("[data-abbr]");
+  if(el) openStageModal(el);
+});
+
+// ---- Termo de Aceite ----
+function openTermoForm(p){
+  var current = p.termoAceite || "";
+  document.getElementById("modalBody").innerHTML =
+    '<h3>Termo de Aceite</h3>'+
+    '<div class="meta" style="margin-bottom:2px">'+esc(p.nome)+'</div>'+
+    '<div class="desc">Data em que o cliente assinou o Termo de Aceite. Isso conclui a obra e move o cliente para o acompanhamento pós-obra de 3 meses.</div>'+
+    '<div style="margin:4px 0 14px;"><input type="date" id="termoDateInput" value="'+esc(current)+'" style="width:100%;padding:.5rem .6rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;"></div>'+
+    '<div class="modal-actions">'+
+      '<button class="btn btn-ghost" id="cancelTermoBtn">Cancelar</button>'+
+      '<button class="btn btn-brand" id="saveTermoBtn">Salvar</button>'+
+    '</div>';
+  document.getElementById("overlay").hidden = false;
+  document.getElementById("cancelTermoBtn").addEventListener("click", closeModal);
+  document.getElementById("saveTermoBtn").addEventListener("click", function(){
+    var val = document.getElementById("termoDateInput").value;
+    if(!val) return;
+    setTermoAceite(p.id, val);
+    closeModal();
+  });
+}
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-termo-id]");
+  if(!el) return;
+  var id = el.getAttribute("data-termo-id");
+  var p = clientsList().filter(function(x){ return x.id===id; })[0];
+  if(p) openTermoForm(p);
+});
+async function setTermoAceite(id, dateIso){
+  clientsList().forEach(function(p){ if(p.id===id) p.termoAceite = dateIso; });
+  renderAll();
+  try{ await updateDoc(doc(db, CLIENTS_COL, id), {termoAceite: dateIso}); }
+  catch(e){ /* stays reflected locally; will reconcile when the connection is back */ }
+}
+
+// ---- Novo cliente / editar cliente ----
+function clienteFormHTML(p){
+  return `
+    <h3>${p ? "Editar cliente" : "Novo cliente"}</h3>
+    <div class="field">
+      <label>Nome do cliente</label>
+      <input type="text" id="fNome" value="${esc(p?.nome||"")}" placeholder="ex.: Condomínio Solar das Laranjeiras">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Fechamento do contrato</label>
+        <input type="date" id="fC" value="${esc(p?.C||"")}">
+      </div>
+      <div class="field">
+        <label>Início da obra</label>
+        <input type="date" id="fI" value="${esc(p?.I||"")}">
+      </div>
+    </div>
+    <div class="field">
+      <label>Previsão de fim</label>
+      <input type="date" id="fF" value="${esc(p?.F||"")}">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Dias de extensão (se houver atraso)</label>
+        <input type="number" id="fExt" min="0" value="${esc(p?.ext||0)}">
+      </div>
+      <div class="field">
+        <label>Motivo do atraso</label>
+        <input type="text" id="fMotivo" value="${esc(p?.motivo||"")}" placeholder="opcional">
+      </div>
+    </div>
+    <div class="hint">O status, a fase e o cronograma de etapas são calculados automaticamente a partir dessas datas — não precisa preencher mais nada.</div>
+    <div class="modal-actions">
+      ${p ? '<button type="button" class="btn btn-danger" id="btnDelCliente" style="margin-right:auto;">Excluir</button>' : ""}
+      <button type="button" class="btn btn-ghost" id="btnCancelCliente">Cancelar</button>
+      <button type="button" class="btn btn-brand" id="btnSaveCliente">Salvar</button>
+    </div>
+  `;
+}
+function openClienteForm(p){
+  document.getElementById("modalBody").innerHTML = clienteFormHTML(p);
+  document.getElementById("overlay").hidden = false;
+  document.getElementById("btnCancelCliente").addEventListener("click", closeModal);
+  var delBtn = document.getElementById("btnDelCliente");
+  if(delBtn) delBtn.addEventListener("click", async function(){
+    if(!confirm("Excluir "+p.nome+"? Essa ação não pode ser desfeita.")) return;
+    delBtn.textContent = "Excluindo…";
+    try{ await deleteDoc(doc(db, CLIENTS_COL, p.id)); closeModal(); }
+    catch(e){ alert("Não consegui excluir. Confira a conexão com o Firestore."); }
+  });
+  document.getElementById("btnSaveCliente").addEventListener("click", async function(){
+    var nome = document.getElementById("fNome").value.trim();
+    var C = document.getElementById("fC").value;
+    var I = document.getElementById("fI").value;
+    var F = document.getElementById("fF").value;
+    var ext = Number(document.getElementById("fExt").value)||0;
+    var motivo = document.getElementById("fMotivo").value.trim();
+    if(!nome || !C || !I || !F){ alert("Preencha nome, fechamento, início e previsão de fim."); return; }
+    var btn = document.getElementById("btnSaveCliente");
+    btn.textContent = "Salvando…"; btn.disabled = true;
+    var data = {nome:nome, C:C, I:I, F:F, ext:ext, motivo:motivo,
+      conclusaoReal: p?.conclusaoReal || null, termoAceite: p?.termoAceite || null};
+    try{
+      if(p && p.id){
+        await updateDoc(doc(db, CLIENTS_COL, p.id), data);
+      } else {
+        var id = slugify(nome);
+        var existing = clientsList().some(function(x){ return x.id===id; });
+        if(existing) id = id + "-" + Date.now().toString(36);
+        await setDoc(doc(db, CLIENTS_COL, id), data);
+      }
+      closeModal();
+    }catch(e){
+      alert("Não consegui salvar. Confira a configuração e as regras do Firestore.\n"+(e&&e.message?e.message:""));
+      btn.textContent = "Salvar"; btn.disabled = false;
+    }
+  });
+}
+document.getElementById("btnNovoCliente").addEventListener("click", function(){ openClienteForm(null); });
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-edit-id]");
+  if(!el) return;
+  var id = el.getAttribute("data-edit-id");
+  var p = clientsList().filter(function(x){ return x.id===id; })[0];
+  if(p) openClienteForm(p);
+});
+
+function stageListHTML(stages){
+  var today = todayISO();
+  return stages.map(function(s){
+    var cls = s.fim < today ? "done" : (s.ini<=today && today<=s.fim ? "now" : "pending");
+    var dotStyle = s.atraso ? ' style="background:var(--danger)"' : '';
+    var textStyle = s.atraso ? ' style="color:var(--danger);font-weight:700;"' : '';
+    return '<div class="stage-row '+(cls==="now"?"current":"")+'" '+stageAttrs(s)+'>'+
+      '<span class="dot '+(s.atraso?"now":cls)+'"'+dotStyle+'></span>'+
+      '<span class="stage-abbr"'+textStyle+'>'+esc(s.abbr||"·")+'</span>'+
+      '<span class="stage-desc"'+textStyle+'>'+esc(s.desc)+'</span>'+
+      '<span class="stage-date">'+fmt(s.ini)+'</span>'+
+    '</div>';
+  }).join("");
+}
+
+function cardHTML(p){
+  var status = deriveStatus(p);
+  var stages = buildStages(p.C,p.I,p.F,p.ext,p.termoAceite,p.motivo);
+  var phase = (status.key==="done"||status.key==="followup") ? "FASE 3" : currentPhase(stages);
+  var pillClass = {done:"pill-green", late:"pill-red", progress:"pill-orange", notstarted:"pill-muted", followup:"pill-gold"}[status.key];
+  var late = status.key==="late";
+  var noteBox = "";
+  if(late){
+    var reason = p.motivo ? esc(p.motivo) : "fora do prazo previsto";
+    var extTxt = p.ext>0 ? (p.ext+" dia(s) de extensão — ") : "";
+    noteBox = '<div class="alert">⚠ '+extTxt+esc(reason)+'</div>';
+  } else if(status.key==="followup"){
+    var endAC = addDays(p.termoAceite, 90);
+    noteBox = '<div class="note" style="background:var(--gold-bg);color:var(--goldtext)">Termo de Aceite assinado em '+fmt(p.termoAceite)+' — acompanhamento pós-obra até '+fmt(endAC)+'.</div>';
+  }
+  var actionsHTML = '<div class="card-action">';
+  if(!p.conclusaoReal){
+    var termoLabel = p.termoAceite ? "Termo: "+fmt(p.termoAceite) : "Termo de Aceite";
+    actionsHTML += '<button type="button" class="btn btn-ghost" data-termo-id="'+esc(p.id)+'">'+esc(termoLabel)+'</button>';
+  }
+  actionsHTML += '<button type="button" class="btn btn-ghost" data-edit-id="'+esc(p.id)+'">Editar</button>';
+  actionsHTML += '</div>';
+  return '<div class="card '+(late?"late":"")+'" data-id="'+esc(p.id)+'">'+
+    '<div class="card-top"><h3>'+esc(p.nome)+'</h3><span class="pill '+pillClass+'">'+status.label+'</span></div>'+
+    phaseBarHTML(phase)+
+    noteBox+
+    '<div class="dates">'+
+      '<div><span>Fechamento</span><b>'+fmt(p.C)+'</b></div>'+
+      '<div><span>Início obra</span><b>'+fmt(p.I)+'</b></div>'+
+      '<div><span>Previsão fim</span><b>'+fmt(p.F)+'</b></div>'+
+    '</div>'+
+    actionsHTML+
+    '<details><summary>Ver cronograma completo ('+stages.length+' etapas)</summary><div class="stagelist">'+stageListHTML(stages)+'</div></details>'+
+  '</div>';
+}
+
+// ---- state ----
+var activeTab = "cards";
+var activeStatFilter = "all";
+var searchQuery = "";
+var ganttSub = "client";
+var selectedClientId = null;
+
+function allWithStatus(){
+  return clientsList().map(function(p){ return {p:p, status:deriveStatus(p)}; });
+}
+
+function filteredList(){
+  var q = searchQuery.trim().toLowerCase();
+  return allWithStatus().filter(function(row){
+    if(activeStatFilter!=="all" && row.status.key!==activeStatFilter) return false;
+    if(q && row.p.nome.toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  }).map(function(row){ return row.p; }).sort(function(a,b){
+    var sa = deriveStatus(a).key, sb = deriveStatus(b).key;
+    var order = {late:0, progress:1, followup:2, notstarted:3, done:4};
+    if(order[sa]!==order[sb]) return order[sa]-order[sb];
+    return (a.nome||"").localeCompare(b.nome||"");
+  });
+}
+
+function renderStats(){
+  var all = allWithStatus();
+  var counts = {all:all.length, late:0, progress:0, followup:0, done:0};
+  all.forEach(function(row){
+    if(row.status.key==="late") counts.late++;
+    else if(row.status.key==="done") counts.done++;
+    else if(row.status.key==="followup") counts.followup++;
+    else counts.progress++;
+  });
+  function statBtn(key, label, cls, n){
+    return '<button type="button" class="stat '+(cls||"")+' '+(activeStatFilter===key?"active":"")+'" data-filter="'+key+'"><b>'+n+'</b><span>'+label+'</span></button>';
+  }
+  document.getElementById("stats").innerHTML =
+    statBtn("all","Clientes","",counts.all)+
+    statBtn("late","Atrasados","warn",counts.late)+
+    statBtn("progress","Em andamento","",counts.progress)+
+    statBtn("followup","Pós-obra","",counts.followup)+
+    statBtn("done","Concluídos","",counts.done);
+  document.querySelectorAll(".stat").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      activeStatFilter = btn.getAttribute("data-filter");
+      renderStats();
+      refreshActiveView();
+    });
+  });
+}
+
+function refreshActiveView(){
+  if(activeTab==="cards") renderCards();
+  if(activeTab==="gantt"){ renderClientPicker(); renderGanttContent(); }
+  if(activeTab==="kanban") renderKanban();
+}
+
+function renderCards(){
+  var list = filteredList();
+  var grid = document.getElementById("grid");
+  if(list.length===0){
+    grid.innerHTML = '<div class="empty"><h3>Nenhum cliente encontrado</h3><p>Tente limpar a busca ou o filtro, ou clique em "+ Novo cliente".</p></div>';
+  } else {
+    grid.innerHTML = list.map(cardHTML).join("");
+  }
+}
+
+document.getElementById("searchInput").addEventListener("input", function(e){
+  searchQuery = e.target.value;
+  refreshActiveView();
+});
+
+// ---- Gantt ----
+function weekStarts(startIso, endIso){
+  var out = [];
+  var cur = startIso;
+  while(cur <= endIso){
+    out.push(cur);
+    cur = addDays(cur, 7);
+  }
+  return out;
+}
+function calendarRangeFor(stagesArrays){
+  var allDates = [];
+  stagesArrays.forEach(function(stages){
+    stages.forEach(function(s){ allDates.push(s.ini); allDates.push(s.fim); });
+  });
+  allDates.sort();
+  var start = allDates[0], end = allDates[allDates.length-1];
+  return {start: addDays(start,-2), end: addDays(end,2)};
+}
+function renderCalendar(rows, range){
+  var totalDays = Math.max(1, daysBetween(range.start, range.end));
+  var weeks = weekStarts(range.start, range.end);
+  var headerHTML = weeks.map(function(w){
+    var left = (daysBetween(range.start, w)/totalDays)*100;
+    return '<div class="cal-week" style="left:'+left.toFixed(3)+'%">'+fmt(w)+'</div>';
+  }).join("");
+  var gridlinesHTML = weeks.map(function(w){
+    var left = (daysBetween(range.start, w)/totalDays)*100;
+    return '<div class="cal-gridline" style="left:'+left.toFixed(3)+'%"></div>';
+  }).join("");
+  var today = todayISO();
+  var showToday = today >= range.start && today <= range.end;
+  var todayLeft = showToday ? (daysBetween(range.start, today)/totalDays)*100 : null;
+  var todayHTML = showToday ?
+    '<div class="cal-today" style="left:'+todayLeft.toFixed(3)+'%"></div>'+
+    '<div class="cal-today-label" style="left:'+todayLeft.toFixed(3)+'%">HOJE</div>' : "";
+  var rowsHTML = rows.map(function(row){
+    var segs = row.stages.map(function(s){
+      var left = (daysBetween(range.start, s.ini)/totalDays)*100;
+      var width = Math.max(0.6, (daysBetween(s.ini, s.fim)/totalDays)*100);
+      var color = s.atraso ? "var(--danger)" : PHASE_COLOR[s.fase];
+      return '<div class="cal-seg" style="left:'+left.toFixed(3)+'%;width:'+width.toFixed(3)+'%;background:'+color+'" '+stageAttrs(s)+'>'+(width>=3?esc(s.abbr||""):"")+'</div>';
+    }).join("");
+    return '<div class="cal-row">'+
+      '<div class="cal-row-label"><span>'+esc(row.nome)+'</span><span class="pill '+row.pillClass+'">'+row.pillLabel+'</span></div>'+
+      '<div class="cal-track">'+segs+'</div>'+
+    '</div>';
+  }).join("");
+  return '<div class="cal-outer"><div class="cal-inner">'+
+    '<div class="cal-header">'+headerHTML+'</div>'+
+    '<div style="position:relative">'+
+      '<div class="cal-grid">'+gridlinesHTML+todayHTML+'</div>'+
+      rowsHTML+
+    '</div>'+
+  '</div></div>';
+}
+function pillInfo(p){
+  var status = deriveStatus(p);
+  var pillClass = {done:"pill-green", late:"pill-red", progress:"pill-orange", notstarted:"pill-muted", followup:"pill-gold"}[status.key];
+  return {pillClass:pillClass, pillLabel:status.label};
+}
+function renderClientPicker(){
+  var picker = document.getElementById("clientPicker");
+  if(ganttSub!=="client"){ picker.innerHTML = ""; picker.hidden = true; return; }
+  picker.hidden = false;
+  var list = filteredList();
+  if(!selectedClientId || !list.some(function(p){return p.id===selectedClientId;})){
+    selectedClientId = list.length ? list[0].id : null;
+  }
+  if(list.length===0){ picker.innerHTML = '<span style="color:var(--fg-muted);font-size:.82rem;">Nenhum cliente corresponde ao filtro/busca atual.</span>'; return; }
+  picker.innerHTML = list.map(function(p){
+    return '<button type="button" class="client-pill '+(p.id===selectedClientId?"active":"")+'" data-id="'+esc(p.id)+'">'+esc(p.nome)+'</button>';
+  }).join("");
+  picker.querySelectorAll(".client-pill").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      selectedClientId = btn.getAttribute("data-id");
+      renderClientPicker();
+      renderGanttContent();
+    });
+  });
+}
+function renderGanttContent(){
+  var wrap = document.getElementById("ganttWrap");
+  var list = filteredList();
+  if(list.length===0){
+    wrap.innerHTML = '<div class="empty"><h3>Nenhum cliente corresponde ao filtro/busca atual</h3></div>';
+    return;
+  }
+  if(ganttSub==="client"){
+    var p = list.filter(function(x){return x.id===selectedClientId;})[0] || list[0];
+    var stages = buildStages(p.C,p.I,p.F,p.ext,p.termoAceite,p.motivo);
+    var info = pillInfo(p);
+    var range = calendarRangeFor([stages]);
+    wrap.innerHTML = renderCalendar([{nome:p.nome, pillClass:info.pillClass, pillLabel:info.pillLabel, stages:stages}], range);
+  } else {
+    var rows = list.map(function(p){
+      var stages = buildStages(p.C,p.I,p.F,p.ext,p.termoAceite,p.motivo);
+      var info = pillInfo(p);
+      return {nome:p.nome, pillClass:info.pillClass, pillLabel:info.pillLabel, stages:stages};
+    });
+    var allStages = rows.map(function(r){return r.stages;});
+    var range = calendarRangeFor(allStages);
+    wrap.innerHTML = renderCalendar(rows, range);
+  }
+}
+function setGanttSub(sub){
+  ganttSub = sub;
+  document.getElementById("subtabClient").classList.toggle("active", sub==="client");
+  document.getElementById("subtabGeral").classList.toggle("active", sub==="geral");
+  renderClientPicker();
+  renderGanttContent();
+}
+document.getElementById("subtabClient").addEventListener("click", function(){ setGanttSub("client"); });
+document.getElementById("subtabGeral").addEventListener("click", function(){ setGanttSub("geral"); });
+
+// ---- Kanban ----
+var kanbanOverrides = {};
+function taskKey(p, s){ return p.id+"::"+s.fase+"::"+s.estagio; }
+function buildTasks(){
+  var tasks = [];
+  filteredList().forEach(function(p){
+    var stages = buildStages(p.C,p.I,p.F,p.ext,p.termoAceite,p.motivo);
+    stages.forEach(function(s){
+      var resp = STAGE_RESPONSAVEL_OVERRIDE[s.abbr] || FASE_RESPONSAVEL[s.fase] || "";
+      tasks.push({p:p, s:s, resp: resp, key: taskKey(p,s)});
+    });
+  });
+  return tasks;
+}
+function taskColumn(t){
+  if(kanbanOverrides[t.key]) return kanbanOverrides[t.key];
+  var today = todayISO();
+  if(t.s.fim < today) return "done";
+  if(t.s.ini <= today && today <= t.s.fim) return "doing";
+  return "todo";
+}
+function kcardHTML(t){
+  var color = t.s.atraso ? "var(--danger)" : PHASE_COLOR[t.s.fase];
+  return '<div class="kcard" draggable="true" data-key="'+esc(t.key)+'" '+stageAttrs(t.s, {client:t.p.nome, resp:t.resp})+'>'+
+    '<div class="kclient">'+esc(t.p.nome)+'</div>'+
+    '<div class="kstage"><span class="ktag" style="background:'+color+'"></span>'+esc(t.s.abbr||t.s.fase)+' — '+esc(t.s.desc)+'</div>'+
+    '<div class="kmeta"><span>'+fmt(t.s.ini)+' – '+fmt(t.s.fim)+'</span><span>'+esc(t.resp)+'</span></div>'+
+  '</div>';
+}
+var KANBAN_LABELS = {todo:"A Fazer", doing:"Em Andamento", done:"Concluído"};
+function renderKanban(){
+  var tasks = buildTasks();
+  var cols = {todo:[], doing:[], done:[]};
+  tasks.forEach(function(t){ cols[taskColumn(t)].push(t); });
+  ["todo","doing","done"].forEach(function(k){
+    cols[k].sort(function(a,b){ return a.s.ini < b.s.ini ? -1 : (a.s.ini > b.s.ini ? 1 : 0); });
+  });
+  var wrap = document.getElementById("kanbanWrap");
+  wrap.innerHTML = ["todo","doing","done"].map(function(k){
+    var body = cols[k].length ? cols[k].map(kcardHTML).join("") : '<div style="color:var(--fg-muted);font-size:.8rem;padding:8px 2px;">Nada aqui.</div>';
+    return '<div class="kanban-col" data-col="'+k+'"><h3>'+KANBAN_LABELS[k]+' <span class="count">'+cols[k].length+'</span></h3>'+body+'</div>';
+  }).join("");
+  wrap.querySelectorAll(".kcard").forEach(function(card){
+    card.addEventListener("dragstart", function(e){
+      e.dataTransfer.setData("text/plain", card.getAttribute("data-key"));
+      card.classList.add("dragging");
+    });
+    card.addEventListener("dragend", function(){ card.classList.remove("dragging"); });
+  });
+  wrap.querySelectorAll(".kanban-col").forEach(function(col){
+    col.addEventListener("dragover", function(e){ e.preventDefault(); col.classList.add("dragover"); });
+    col.addEventListener("dragleave", function(){ col.classList.remove("dragover"); });
+    col.addEventListener("drop", function(e){
+      e.preventDefault();
+      col.classList.remove("dragover");
+      var key = e.dataTransfer.getData("text/plain");
+      var destCol = col.getAttribute("data-col");
+      if(!key || !destCol) return;
+      kanbanOverrides[key] = destCol;
+      renderKanban();
+      persistOverride(key, destCol);
+    });
+  });
+}
+async function persistOverride(key, col){
+  try{ await setDoc(doc(db, KANBAN_COL, key), {col:col, updatedAt: Date.now()}); }
+  catch(e){ /* stays reflected locally; will reconcile when the connection is back */ }
+}
+
+function setTab(tab){
+  activeTab = tab;
+  document.getElementById("tabCards").classList.toggle("active", tab==="cards");
+  document.getElementById("tabGantt").classList.toggle("active", tab==="gantt");
+  document.getElementById("tabKanban").classList.toggle("active", tab==="kanban");
+  document.getElementById("cardsView").hidden = tab!=="cards";
+  document.getElementById("ganttView").hidden = tab!=="gantt";
+  document.getElementById("kanbanView").hidden = tab!=="kanban";
+  if(tab==="gantt"){ renderClientPicker(); renderGanttContent(); }
+  if(tab==="kanban"){ renderKanban(); }
+}
+document.getElementById("tabCards").addEventListener("click", function(){ setTab("cards"); });
+document.getElementById("tabGantt").addEventListener("click", function(){ setTab("gantt"); });
+document.getElementById("tabKanban").addEventListener("click", function(){ setTab("kanban"); });
+
+function renderAll(){
+  renderStats();
+  if(activeTab==="cards") renderCards();
+  if(activeTab==="gantt"){ renderClientPicker(); renderGanttContent(); }
+  if(activeTab==="kanban") renderKanban();
+}
+
+function setSyncState(state){
+  var el = document.getElementById("syncBadge");
+  var labels = {
+    local:"Conectando…",
+    live:"Sincronizado em tempo real",
+    error:"Sem conexão com o banco — verifique as regras do Firestore"
+  };
+  el.textContent = labels[state] || "";
+  el.className = "sync-badge sync-"+state;
+}
+
+// ---- live sync (Firebase Firestore) ----
+renderAll();
+setInterval(renderAll, 60*1000); // keep "atrasado/em andamento" fresh as days roll over
+
+(async function connectLive(){
+  try{
+    // First load: if the collection is still empty, seed it once from SEED_DATA so the
+    // 5 clients already tracked in this panel aren't lost in the migration.
+    var snap = await getDocs(collection(db, CLIENTS_COL));
+    if(snap.empty){
+      var batch = writeBatch(db);
+      SEED_DATA.forEach(function(p){
+        var data = {}; for(var k in p){ if(k!=="id") data[k]=p[k]; }
+        batch.set(doc(db, CLIENTS_COL, p.id), data);
+      });
+      await batch.commit();
+    }
+  }catch(e){
+    setSyncState("error");
+    console.error(e);
+    return;
+  }
+
+  onSnapshot(collection(db, CLIENTS_COL), function(snap){
+    liveClients = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+    setSyncState("live");
+    renderAll();
+  }, function(err){ setSyncState("error"); console.error(err); });
+
+  onSnapshot(collection(db, KANBAN_COL), function(snap){
+    var merged = {};
+    snap.docs.forEach(function(d){
+      var data = d.data() || {};
+      if(data.col) merged[d.id] = data.col;
+    });
+    kanbanOverrides = merged;
+    if(activeTab==="kanban") renderKanban();
+  }, function(){ /* subscription error: keep local overrides */ });
+})();
+</script>
+
+</body></html>
