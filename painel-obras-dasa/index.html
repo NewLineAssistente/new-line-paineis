@@ -237,15 +237,20 @@ document.getElementById("btnGoogleLogin").addEventListener("click", async ()=>{
 });
 document.getElementById("btnLogout").addEventListener("click", ()=> signOut(auth));
 
+let unsubscribeObras = null;
 onAuthStateChanged(auth, (user)=>{
   const allowed = user && isAllowedEmail(user.email);
   document.getElementById("loginGate").hidden = !!allowed;
   document.getElementById("appRoot").hidden = !allowed;
   if(allowed){
     document.getElementById("userBadge").textContent = user.email;
-  } else if(user){
-    // signed in with a non-company email that slipped through — sign out immediately
-    signOut(auth);
+    if(!unsubscribeObras) unsubscribeObras = startLiveSync();
+  } else {
+    if(unsubscribeObras){ unsubscribeObras(); unsubscribeObras = null; }
+    if(user){
+      // signed in with a non-company email that slipped through — sign out immediately
+      signOut(auth);
+    }
   }
 });
 
@@ -664,19 +669,22 @@ document.getElementById("btnNovaObra").addEventListener("click", ()=> openForm(n
 // ---------------------------------------------------------------------------
 // Live data
 // ---------------------------------------------------------------------------
-try{
-  onSnapshot(collection(db, OBRAS_COL), snap=>{
-    obras = snap.docs.map(d=>({id:d.id, ...d.data()}));
-    liveOk = true;
-    setSyncState("live");
-    renderAll();
-  }, err=>{
+function startLiveSync(){
+  try{
+    return onSnapshot(collection(db, OBRAS_COL), snap=>{
+      obras = snap.docs.map(d=>({id:d.id, ...d.data()}));
+      liveOk = true;
+      setSyncState("live");
+      renderAll();
+    }, err=>{
+      setSyncState("error");
+      console.error(err);
+    });
+  }catch(e){
     setSyncState("error");
-    console.error(err);
-  });
-}catch(e){
-  setSyncState("error");
-  console.error(e);
+    console.error(e);
+    return null;
+  }
 }
 
 renderAll();

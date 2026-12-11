@@ -294,13 +294,22 @@ document.getElementById("btnGoogleLogin").addEventListener("click", async functi
 });
 document.getElementById("btnLogout").addEventListener("click", function(){ signOut(auth); });
 
+var liveStarted = false;
+var unsubscribeClients = null;
+var unsubscribeKanban = null;
 onAuthStateChanged(auth, function(user){
   var allowed = user && isAllowedEmail(user.email);
   document.getElementById("loginGate").hidden = !!allowed;
   document.getElementById("appRoot").hidden = !allowed;
   if(allowed){
     document.getElementById("userBadge").textContent = user.email;
-  } else if(user){
+    if(!liveStarted){ liveStarted = true; connectLive(); }
+  } else {
+    if(unsubscribeClients){ unsubscribeClients(); unsubscribeClients = null; }
+    if(unsubscribeKanban){ unsubscribeKanban(); unsubscribeKanban = null; }
+    liveStarted = false;
+  }
+  if(!allowed && user){
     signOut(auth);
   }
 });
@@ -930,7 +939,7 @@ function setSyncState(state){
 renderAll();
 setInterval(renderAll, 60*1000); // keep "atrasado/em andamento" fresh as days roll over
 
-(async function connectLive(){
+async function connectLive(){
   try{
     // First load: if the collection is still empty, seed it once from SEED_DATA so the
     // 5 clients already tracked in this panel aren't lost in the migration.
@@ -949,13 +958,13 @@ setInterval(renderAll, 60*1000); // keep "atrasado/em andamento" fresh as days r
     return;
   }
 
-  onSnapshot(collection(db, CLIENTS_COL), function(snap){
+  unsubscribeClients = onSnapshot(collection(db, CLIENTS_COL), function(snap){
     liveClients = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
     setSyncState("live");
     renderAll();
   }, function(err){ setSyncState("error"); console.error(err); });
 
-  onSnapshot(collection(db, KANBAN_COL), function(snap){
+  unsubscribeKanban = onSnapshot(collection(db, KANBAN_COL), function(snap){
     var merged = {};
     snap.docs.forEach(function(d){
       var data = d.data() || {};
@@ -964,7 +973,7 @@ setInterval(renderAll, 60*1000); // keep "atrasado/em andamento" fresh as days r
     kanbanOverrides = merged;
     if(activeTab==="kanban") renderKanban();
   }, function(){ /* subscription error: keep local overrides */ });
-})();
+}
 </script>
 
 </body></html>
