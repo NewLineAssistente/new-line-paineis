@@ -408,7 +408,7 @@ document.getElementById("searchInput").addEventListener("input", e=>{
 // Modal: detail / edit / new
 // ---------------------------------------------------------------------------
 function closeModal(){ document.getElementById("overlay").hidden = true; document.getElementById("modalBody").innerHTML=""; }
-document.getElementById("overlay").addEventListener("click", e=>{ if(e.target.id==="overlay") closeModal(); });
+// Fecha só pelo botão — clicar fora da caixa não fecha (evita perder preenchimento sem querer).
 
 function openDetail(o){
   const st = statusInfo(o.status);

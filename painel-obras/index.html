@@ -383,7 +383,7 @@ function openStageModal(el){
   document.getElementById("closeModalBtn").addEventListener("click", closeModal);
 }
 function closeModal(){ document.getElementById("overlay").hidden = true; }
-document.getElementById("overlay").addEventListener("click", function(e){ if(e.target.id==="overlay") closeModal(); });
+// Fecha só pelo botão — clicar fora da caixa não fecha (evita perder preenchimento sem querer).
 document.addEventListener("click", function(e){
   if(e.target.closest("[data-termo-id]")) return;
   if(e.target.closest("[data-edit-id]")) return;
