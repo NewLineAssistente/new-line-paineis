@@ -432,7 +432,7 @@ function clienteFormHTML(p){
     <h3>${p ? "Editar cliente" : "Novo cliente"}</h3>
     <div class="field">
       <label>Nome do cliente</label>
-      <input type="text" id="fNome" value="${esc(p?.nome||"")}" placeholder="ex.: Condomínio Solar das Laranjeiras">
+      <input type="text" id="fNome" autocomplete="off" value="${esc(p?.nome||"")}" placeholder="ex.: Condomínio Solar das Laranjeiras">
     </div>
     <div class="field-row">
       <div class="field">
@@ -455,7 +455,7 @@ function clienteFormHTML(p){
       </div>
       <div class="field">
         <label>Motivo do atraso</label>
-        <input type="text" id="fMotivo" value="${esc(p?.motivo||"")}" placeholder="opcional">
+        <input type="text" id="fMotivo" autocomplete="off" value="${esc(p?.motivo||"")}" placeholder="opcional">
       </div>
     </div>
     <div class="hint">O status, a fase e o cronograma de etapas são calculados automaticamente a partir dessas datas — não precisa preencher mais nada.</div>

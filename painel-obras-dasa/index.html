@@ -449,10 +449,36 @@ function openDetail(o){
   document.getElementById("overlay").hidden = false;
   document.getElementById("btnCloseDetail").addEventListener("click", closeModal);
   document.getElementById("btnEditObra").addEventListener("click", ()=> openForm(o));
-  document.getElementById("btnDelObra").addEventListener("click", async ()=>{
-    document.getElementById("btnDelObra").textContent = "Excluindo…";
+  document.getElementById("btnDelObra").addEventListener("click", ()=> openDeleteConfirm1(o));
+}
+
+function openDeleteConfirm1(o){
+  document.getElementById("modalBody").innerHTML = `
+    <h3>Excluir obra?</h3>
+    <div class="desc">Tem certeza que quer excluir <strong>${esc(o.cliente||"(sem nome)")}</strong>? Essa ação não pode ser desfeita.</div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="btnDelCancel1">Cancelar</button>
+      <button type="button" class="btn btn-danger" id="btnDelNext">Sim, excluir</button>
+    </div>
+  `;
+  document.getElementById("btnDelCancel1").addEventListener("click", ()=> openDetail(o));
+  document.getElementById("btnDelNext").addEventListener("click", ()=> openDeleteConfirm2(o));
+}
+
+function openDeleteConfirm2(o){
+  document.getElementById("modalBody").innerHTML = `
+    <h3>Confirmar exclusão definitiva</h3>
+    <div class="desc">Última confirmação: <strong>${esc(o.cliente||"(sem nome)")}</strong> e todos os dados dessa obra (endereço, técnico, cronograma) serão apagados para sempre.</div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="btnDelCancel2">Cancelar</button>
+      <button type="button" class="btn btn-danger" id="btnDelConfirm">Excluir definitivamente</button>
+    </div>
+  `;
+  document.getElementById("btnDelCancel2").addEventListener("click", ()=> openDetail(o));
+  document.getElementById("btnDelConfirm").addEventListener("click", async (e)=>{
+    e.target.textContent = "Excluindo…"; e.target.disabled = true;
     try{ await deleteDoc(doc(db, OBRAS_COL, o.id)); closeModal(); }
-    catch(e){ alert("Não consegui excluir. Confira as regras do Firestore."); }
+    catch(err){ alert("Não consegui excluir. Confira as regras do Firestore."); }
   });
 }
 
@@ -463,12 +489,12 @@ function formHtml(o){
     <h3>${o ? "Editar obra" : "Nova obra"}</h3>
     <div class="field">
       <label>Cliente / Unidade</label>
-      <input type="text" id="fCliente" value="${esc(o?.cliente||"")}" placeholder="ex.: DASA – Leblon Ataulfo de Paiva 566">
+      <input type="text" id="fCliente" autocomplete="off" value="${esc(o?.cliente||"")}" placeholder="ex.: DASA – Leblon Ataulfo de Paiva 566">
     </div>
     <div class="field-row">
       <div class="field">
         <label>CEP</label>
-        <input type="text" id="fCep" value="${esc(cep)}" placeholder="00000-000">
+        <input type="text" id="fCep" autocomplete="off" value="${esc(cep)}" placeholder="00000-000">
       </div>
       <div class="field">
         <label>Estado (UF)</label>
@@ -481,16 +507,16 @@ function formHtml(o){
     <div class="hint">O estado é sugerido pelo CEP ao sair do campo — pode corrigir se precisar.</div>
     <div class="field">
       <label>Cidade</label>
-      <input type="text" id="fCidade" value="${esc(o?.cidade||"")}" placeholder="ex.: Rio de Janeiro">
+      <input type="text" id="fCidade" autocomplete="off" value="${esc(o?.cidade||"")}" placeholder="ex.: Rio de Janeiro">
     </div>
     <div class="field">
       <label>Endereço completo</label>
-      <input type="text" id="fEndereco" value="${esc(o?.endereco||"")}" placeholder="Rua, número, bairro">
+      <input type="text" id="fEndereco" autocomplete="off" value="${esc(o?.endereco||"")}" placeholder="Rua, número, bairro">
     </div>
     <div class="field-row">
       <div class="field">
         <label>Técnico responsável</label>
-        <input type="text" id="fTecnico" value="${esc(o?.tecnico||"")}">
+        <input type="text" id="fTecnico" autocomplete="off" value="${esc(o?.tecnico||"")}">
       </div>
       <div class="field">
         <label>Status</label>
