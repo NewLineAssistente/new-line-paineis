@@ -117,6 +117,18 @@ main{padding:22px 0 60px;}
 .detail-row span:first-child{color:var(--fg-muted);}
 .detail-row:last-of-type{border-bottom:none;}
 .hint{font-size:.74rem;color:var(--fg-muted);margin-top:-6px;margin-bottom:10px;}
+.tabs{display:flex;gap:4px;margin-bottom:18px;flex-wrap:wrap;border-bottom:1px solid var(--border);}
+.tab-btn{appearance:none;border:none;background:none;color:var(--fg-muted);font:inherit;font-weight:600;font-size:.86rem;padding:.65rem 1rem;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab-btn:hover{color:var(--fg);}
+.tab-btn.active{color:var(--brand);border-bottom-color:var(--brand);}
+.filters-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.filters-row select{padding:.5rem .7rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:.82rem;}
+.report-table{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:10px;}
+.report-table th,.report-table td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);}
+.report-table th{color:var(--fg-muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;}
+.update-item{border-left:2px solid var(--gold);padding:4px 0 4px 10px;margin-bottom:8px;font-size:.84rem;}
+.update-item b{display:block;font-size:.74rem;color:var(--fg-muted);font-weight:700;}
+.uf-cell-disabled rect{opacity:.5;}
 .login-gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg);}
 .login-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px 28px;max-width:360px;width:100%;text-align:center;}
 .login-box h2{font-size:1.2rem;margin-bottom:10px;}
@@ -153,22 +165,61 @@ main{padding:22px 0 60px;}
 </div>
 
 <main class="wrap">
-  <div class="stats" id="stats"></div>
+  <div class="tabs" id="tabsBar">
+    <button type="button" class="tab-btn" data-tab="joao">João — Brasil</button>
+    <button type="button" class="tab-btn" data-tab="vargas">Vargas — Sudeste / Nordeste / Centro-Oeste</button>
+    <button type="button" class="tab-btn" data-tab="relatorios">Relatórios</button>
+  </div>
 
-  <div class="layout">
-    <div class="panel">
-      <h2>Mapa por estado</h2>
-      <svg id="mapSvg" viewBox="0 0 440 400" style="width:100%;height:auto;"></svg>
-      <div class="map-legend" id="mapLegend"></div>
-      <div id="ufChipWrap" style="margin-top:10px;"></div>
-    </div>
+  <div id="mapaView">
+    <div class="stats" id="stats"></div>
 
-    <div class="panel">
-      <div class="toolbar-row">
-        <h2 id="listTitle">Todas as obras</h2>
+    <div class="layout">
+      <div class="panel">
+        <h2>Mapa por estado</h2>
+        <svg id="mapSvg" viewBox="0 0 440 400" style="width:100%;height:auto;"></svg>
+        <div class="map-legend" id="mapLegend"></div>
+        <div id="ufChipWrap" style="margin-top:10px;"></div>
       </div>
-      <input type="text" class="search" id="searchInput" placeholder="Buscar por cliente, cidade ou técnico...">
-      <div class="list" id="obrasList"></div>
+
+      <div class="panel">
+        <div class="toolbar-row">
+          <h2 id="listTitle">Todas as obras</h2>
+        </div>
+        <div class="filters-row">
+          <select id="filterStatus">
+            <option value="">Status: todos</option>
+            <option value="planejada">Planejada</option>
+            <option value="andamento">Em andamento</option>
+            <option value="concluida">Concluída</option>
+          </select>
+          <select id="filterTecnico">
+            <option value="">Técnico: todos</option>
+          </select>
+        </div>
+        <input type="text" class="search" id="searchInput" placeholder="Buscar por cliente, cidade ou técnico...">
+        <div class="list" id="obrasList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="relatoriosView" hidden>
+    <div class="panel">
+      <h2>Relatórios</h2>
+      <div class="filters-row">
+        <select id="relatorioTipo">
+          <option value="andamento">Obras em andamento</option>
+          <option value="concluidas">Obras concluídas</option>
+          <option value="atrasadas">Obras atrasadas</option>
+          <option value="por-estado">Quantidade de obras por estado</option>
+          <option value="por-tecnico">Quantidade de obras por técnico</option>
+          <option value="resumo-obra">Resumo de obra (individual)</option>
+        </select>
+        <select id="relatorioObraSelect" hidden></select>
+        <button type="button" class="btn btn-ghost" id="btnExportCsv">Exportar CSV</button>
+        <button type="button" class="btn btn-ghost" id="btnPrintRelatorio">Imprimir</button>
+      </div>
+      <div id="relatorioContent"></div>
     </div>
   </div>
 </main>
@@ -182,7 +233,7 @@ main{padding:22px 0 60px;}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
-  onSnapshot, serverTimestamp
+  onSnapshot, serverTimestamp, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
@@ -290,6 +341,28 @@ function ufFromCep(cepRaw){
 }
 
 // ---------------------------------------------------------------------------
+// Regiões por UF + abas de focal: João vê o Brasil inteiro, Vargas só vê
+// Sudeste, Nordeste e Centro-Oeste (sem Sul nem Norte).
+// ---------------------------------------------------------------------------
+const UF_REGIAO = {
+  AC:"Norte", AP:"Norte", AM:"Norte", PA:"Norte", RO:"Norte", RR:"Norte", TO:"Norte",
+  AL:"Nordeste", BA:"Nordeste", CE:"Nordeste", MA:"Nordeste", PB:"Nordeste", PE:"Nordeste",
+  PI:"Nordeste", RN:"Nordeste", SE:"Nordeste",
+  DF:"Centro-Oeste", GO:"Centro-Oeste", MT:"Centro-Oeste", MS:"Centro-Oeste",
+  ES:"Sudeste", MG:"Sudeste", RJ:"Sudeste", SP:"Sudeste",
+  PR:"Sul", RS:"Sul", SC:"Sul"
+};
+const TAB_REGIOES = {
+  joao: null, // null = todas as regiões (Brasil inteiro)
+  vargas: ["Sudeste","Nordeste","Centro-Oeste"]
+};
+function ufsAllowedForTab(tab){
+  const regioes = TAB_REGIOES[tab];
+  if(!regioes) return null; // null = sem restrição (todos os estados)
+  return new Set(Object.entries(UF_REGIAO).filter(([uf,r])=>regioes.includes(r)).map(([uf])=>uf));
+}
+
+// ---------------------------------------------------------------------------
 // Grid-map layout: Brazil as a tile cartogram (not a geographic map — no
 // external geo file is loadable here), each UF placed at roughly its real
 // relative position so the shape still reads as "Brazil".
@@ -341,6 +414,15 @@ let obras = [];           // live from Firestore
 let selectedUf = null;    // null = all states
 let searchQuery = "";
 let liveOk = false;
+let activeTab = "joao";   // joao | vargas | relatorios
+let filterStatus = "";
+let filterTecnico = "";
+
+function obrasForTab(){
+  const allowed = ufsAllowedForTab(activeTab);
+  if(!allowed) return obras;
+  return obras.filter(o=> o.uf && allowed.has(o.uf));
+}
 
 function setSyncState(state, label){
   const el = document.getElementById("syncBadge");
@@ -355,8 +437,10 @@ function setSyncState(state, label){
 
 function filteredObras(){
   const q = searchQuery.trim().toLowerCase();
-  return obras.filter(o=>{
+  return obrasForTab().filter(o=>{
     if(selectedUf && o.uf !== selectedUf) return false;
+    if(filterStatus && o.status !== filterStatus) return false;
+    if(filterTecnico && o.tecnico !== filterTecnico) return false;
     if(q){
       const hay = [o.cliente,o.cidade,o.tecnico,o.endereco].join(" ").toLowerCase();
       if(hay.indexOf(q)===-1) return false;
@@ -367,15 +451,24 @@ function filteredObras(){
 
 function countsByUf(){
   const c = {};
-  obras.forEach(o=>{ if(o.uf) c[o.uf] = (c[o.uf]||0)+1; });
+  obrasForTab().forEach(o=>{ if(o.uf) c[o.uf] = (c[o.uf]||0)+1; });
   return c;
 }
 
+function populateTecnicoFilter(){
+  const sel = document.getElementById("filterTecnico");
+  const current = sel.value;
+  const nomes = Array.from(new Set(obrasForTab().map(o=>o.tecnico).filter(Boolean))).sort();
+  sel.innerHTML = `<option value="">Técnico: todos</option>` + nomes.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  if(nomes.includes(current)) sel.value = current;
+}
+
 function renderStats(){
-  const total = obras.length;
-  const emAndamento = obras.filter(o=>o.status==="andamento").length;
-  const concluidas = obras.filter(o=>o.status==="concluida").length;
-  const estados = new Set(obras.map(o=>o.uf).filter(Boolean)).size;
+  const base = obrasForTab();
+  const total = base.length;
+  const emAndamento = base.filter(o=>o.status==="andamento").length;
+  const concluidas = base.filter(o=>o.status==="concluida").length;
+  const estados = new Set(base.map(o=>o.uf).filter(Boolean)).size;
   document.getElementById("stats").innerHTML = `
     <div class="stat"><b>${total}</b><span>Obras</span></div>
     <div class="stat"><b>${emAndamento}</b><span>Em andamento</span></div>
@@ -397,23 +490,27 @@ function colorForCount(n, max){
 function renderMap(){
   const counts = countsByUf();
   const max = Math.max(1, ...Object.values(counts));
+  const allowed = ufsAllowedForTab(activeTab);
   const svg = document.getElementById("mapSvg");
   let html = "";
   Object.entries(UF_GRID).forEach(([uf,[col,row]])=>{
+    const outOfScope = !!(allowed && !allowed.has(uf));
     const n = counts[uf]||0;
     const x = PAD + col*(CELL+GAP);
     const y = PAD + row*(CELL+GAP);
-    const fill = colorForCount(n, max);
+    const fill = outOfScope ? "var(--muted-bg)" : colorForCount(n, max);
     const selected = selectedUf===uf ? " selected" : "";
-    const fg = n>0 ? "var(--map-fg-dark)" : "var(--map-fg-light)";
-    html += `<g class="uf-cell${selected}" data-uf="${uf}" tabindex="0" role="button" aria-label="${UF_NOME[uf]}: ${n} obra(s)">
+    const fg = outOfScope ? "var(--fg-muted)" : (n>0 ? "var(--map-fg-dark)" : "var(--map-fg-light)");
+    const cls = "uf-cell" + (outOfScope ? " uf-cell-disabled" : selected);
+    const label = outOfScope ? `${UF_NOME[uf]} (fora do escopo)` : `${UF_NOME[uf]}: ${n} obra(s)`;
+    html += `<g class="${cls}" data-uf="${uf}" tabindex="${outOfScope?-1:0}" role="button" aria-label="${label}" style="${outOfScope?'cursor:default;':''}">
       <rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" rx="6" fill="${fill}"></rect>
       <text x="${x+CELL/2}" y="${y+CELL/2-2}" text-anchor="middle" fill="${fg}">${uf}</text>
-      <text x="${x+CELL/2}" y="${y+CELL/2+13}" text-anchor="middle" font-size="9" fill="${fg}" opacity="${n>0?1:0.6}">${n||""}</text>
+      <text x="${x+CELL/2}" y="${y+CELL/2+13}" text-anchor="middle" font-size="9" fill="${fg}" opacity="${n>0?1:0.6}">${outOfScope?"":(n||"")}</text>
     </g>`;
   });
   svg.innerHTML = html;
-  svg.querySelectorAll(".uf-cell").forEach(cell=>{
+  svg.querySelectorAll(".uf-cell:not(.uf-cell-disabled)").forEach(cell=>{
     cell.addEventListener("click", ()=>{
       const uf = cell.getAttribute("data-uf");
       selectedUf = selectedUf===uf ? null : uf;
@@ -473,12 +570,149 @@ function renderAll(){
   renderStats();
   renderMap();
   renderUfChip();
+  populateTecnicoFilter();
   renderList();
 }
 
 document.getElementById("searchInput").addEventListener("input", e=>{
   searchQuery = e.target.value;
   renderList();
+});
+document.getElementById("filterStatus").addEventListener("change", e=>{
+  filterStatus = e.target.value;
+  renderList();
+});
+document.getElementById("filterTecnico").addEventListener("change", e=>{
+  filterTecnico = e.target.value;
+  renderList();
+});
+
+// ---------------------------------------------------------------------------
+// Abas: João (Brasil inteiro) / Vargas (Sudeste, Nordeste, Centro-Oeste) / Relatórios
+// ---------------------------------------------------------------------------
+document.getElementById("tabsBar").addEventListener("click", e=>{
+  const btn = e.target.closest(".tab-btn");
+  if(!btn) return;
+  activeTab = btn.getAttribute("data-tab");
+  selectedUf = null;
+  document.querySelectorAll("#tabsBar .tab-btn").forEach(b=> b.classList.toggle("active", b===btn));
+  const isRel = activeTab === "relatorios";
+  document.getElementById("mapaView").hidden = isRel;
+  document.getElementById("relatoriosView").hidden = !isRel;
+  if(isRel) renderRelatorios(); else renderAll();
+});
+document.querySelector('#tabsBar .tab-btn[data-tab="joao"]').classList.add("active");
+
+// ---------------------------------------------------------------------------
+// Relatórios
+// ---------------------------------------------------------------------------
+function relatorioRows(tipo){
+  const base = obrasForTab();
+  if(tipo==="andamento") return base.filter(o=>o.status==="andamento");
+  if(tipo==="concluidas") return base.filter(o=>o.status==="concluida");
+  if(tipo==="atrasadas"){
+    const today = todayISO();
+    return base.filter(o=>{
+      if(o.status==="concluida") return false;
+      if(!o.dataInicio) return false;
+      const fim = addDays(o.dataInicio, Number(o.duracaoDias)||0);
+      return fim < today;
+    });
+  }
+  return base;
+}
+
+function resumoObraHtml(o){
+  const inicio = o.dataInicio||"";
+  const fimPrevisto = inicio ? addDays(inicio, Number(o.duracaoDias)||0) : "";
+  const atualizacoes = Array.isArray(o.atualizacoes) ? o.atualizacoes.slice().sort((a,b)=> (a.data||"")<(b.data||"")?1:-1) : [];
+  return `
+    <h3 style="margin-top:14px;">${esc(o.cliente||"(sem nome)")}</h3>
+    <div class="detail-row"><span>Cidade / UF</span><span>${esc(o.cidade||"—")} / ${esc(o.uf||"—")}</span></div>
+    <div class="detail-row"><span>Técnico</span><span>${esc(o.tecnico||"—")}</span></div>
+    <div class="detail-row"><span>Início</span><span>${fmt(inicio)}</span></div>
+    <div class="detail-row"><span>Previsão de fim</span><span>${fmt(fimPrevisto)}</span></div>
+    <div class="detail-row"><span>Término real</span><span>${o.dataFim?fmt(o.dataFim):"—"}</span></div>
+    <div class="detail-row"><span>Status</span><span>${statusInfo(o.status).label}</span></div>
+    ${o.resumo ? `<div class="hint" style="margin-top:10px;"><strong>Resumo:</strong> ${esc(o.resumo)}</div>` : ""}
+    <h3 style="margin-top:14px;font-size:.95rem;">Atualizações / intercorrências</h3>
+    ${atualizacoes.length ? atualizacoes.map(a=>`<div class="update-item"><b>${fmt(a.data)}</b>${esc(a.texto)}</div>`).join("") : `<p class="hint">Nenhuma atualização registrada.</p>`}
+  `;
+}
+
+function renderRelatorios(){
+  const tipo = document.getElementById("relatorioTipo").value;
+  const content = document.getElementById("relatorioContent");
+  const obraSelect = document.getElementById("relatorioObraSelect");
+  obraSelect.hidden = tipo !== "resumo-obra";
+
+  if(tipo === "por-estado"){
+    const rows = Object.entries(countsByUf()).sort((a,b)=>b[1]-a[1]);
+    content.innerHTML = rows.length ? `<table class="report-table"><thead><tr><th>UF</th><th>Estado</th><th>Obras</th></tr></thead><tbody>
+      ${rows.map(([uf,n])=>`<tr><td>${esc(uf)}</td><td>${esc(UF_NOME[uf]||uf)}</td><td>${n}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty"><h3>Sem dados</h3></div>`;
+    return;
+  }
+  if(tipo === "por-tecnico"){
+    const c = {};
+    obrasForTab().forEach(o=>{ const t=o.tecnico||"(sem técnico)"; c[t]=(c[t]||0)+1; });
+    const rows = Object.entries(c).sort((a,b)=>b[1]-a[1]);
+    content.innerHTML = rows.length ? `<table class="report-table"><thead><tr><th>Técnico</th><th>Obras</th></tr></thead><tbody>
+      ${rows.map(([t,n])=>`<tr><td>${esc(t)}</td><td>${n}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty"><h3>Sem dados</h3></div>`;
+    return;
+  }
+  if(tipo === "resumo-obra"){
+    const lista = obrasForTab().slice().sort((a,b)=>(a.cliente||"").localeCompare(b.cliente||""));
+    const prevSelected = obraSelect.value;
+    obraSelect.innerHTML = lista.map(o=>`<option value="${esc(o.id)}">${esc(o.cliente||"(sem nome)")}</option>`).join("");
+    if(lista.some(o=>o.id===prevSelected)) obraSelect.value = prevSelected;
+    const render1 = ()=>{
+      const o = obras.find(x=>x.id===obraSelect.value) || lista[0];
+      content.innerHTML = o ? resumoObraHtml(o) : `<div class="empty"><h3>Nenhuma obra nessa região</h3></div>`;
+    };
+    obraSelect.onchange = render1;
+    render1();
+    return;
+  }
+  const rows = relatorioRows(tipo);
+  content.innerHTML = rows.length ? `<table class="report-table"><thead><tr>
+      <th>Cliente</th><th>Cidade/UF</th><th>Técnico</th><th>Início</th><th>Status</th>
+    </tr></thead><tbody>
+      ${rows.map(o=>`<tr><td>${esc(o.cliente||"—")}</td><td>${esc(o.cidade||"")}${o.cidade&&o.uf?"/":""}${esc(o.uf||"")}</td><td>${esc(o.tecnico||"—")}</td><td>${fmt(o.dataInicio)}</td><td>${statusInfo(o.status).label}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty"><h3>Nenhuma obra encontrada</h3></div>`;
+}
+
+document.getElementById("relatorioTipo").addEventListener("change", renderRelatorios);
+document.getElementById("btnPrintRelatorio").addEventListener("click", ()=> window.print());
+document.getElementById("btnExportCsv").addEventListener("click", ()=>{
+  const tipo = document.getElementById("relatorioTipo").value;
+  let rows = [];
+  if(tipo==="por-estado"){
+    rows = [["UF","Estado","Obras"]].concat(Object.entries(countsByUf()).sort((a,b)=>b[1]-a[1]).map(([uf,n])=>[uf,UF_NOME[uf]||uf,n]));
+  } else if(tipo==="por-tecnico"){
+    const c={}; obrasForTab().forEach(o=>{ const t=o.tecnico||"(sem técnico)"; c[t]=(c[t]||0)+1; });
+    rows = [["Técnico","Obras"]].concat(Object.entries(c).sort((a,b)=>b[1]-a[1]));
+  } else if(tipo==="resumo-obra"){
+    const o = obras.find(x=>x.id===document.getElementById("relatorioObraSelect").value);
+    if(o){
+      rows = [["Campo","Valor"],
+        ["Cliente", o.cliente||""],["Cidade", o.cidade||""],["UF", o.uf||""],
+        ["Técnico", o.tecnico||""],["Início", fmt(o.dataInicio)],
+        ["Término real", o.dataFim?fmt(o.dataFim):""],["Resumo", o.resumo||""]];
+    }
+  } else {
+    rows = [["Cliente","Cidade","UF","Técnico","Início","Status"]].concat(
+      relatorioRows(tipo).map(o=>[o.cliente||"",o.cidade||"",o.uf||"",o.tecnico||"",fmt(o.dataInicio),statusInfo(o.status).label])
+    );
+  }
+  const csv = rows.map(r=> r.map(v=> `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const blob = new Blob(["﻿"+csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `relatorio-${tipo}-${todayISO()}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 });
 
 // ---------------------------------------------------------------------------
@@ -516,7 +750,24 @@ function openDetail(o){
     <div class="detail-row"><span>Início</span><span>${fmt(inicio)}</span></div>
     <div class="detail-row"><span>Previsão de fim</span><span>${fmt(fim)}</span></div>
     ${ganttHtml}
+    ${o.dataFim ? `<div class="detail-row"><span>Término real</span><span>${fmt(o.dataFim)}</span></div>` : ""}
     ${o.observacoes ? `<div class="hint" style="margin-top:10px;">${esc(o.observacoes)}</div>` : ""}
+    ${o.resumo ? `<div class="hint" style="margin-top:10px;"><strong>Resumo:</strong> ${esc(o.resumo)}</div>` : ""}
+    <h3 style="margin-top:16px;font-size:.95rem;">Atualizações / intercorrências</h3>
+    <div id="updatesList">${renderUpdatesList(o)}</div>
+    <div class="field-row" style="margin-top:8px;align-items:flex-end;">
+      <div class="field">
+        <label>Data</label>
+        <input type="date" id="fUpdData" value="${todayISO()}">
+      </div>
+      <div class="field" style="flex:2;">
+        <label>O que aconteceu</label>
+        <input type="text" id="fUpdTexto" autocomplete="off" placeholder="ex.: Obra atrasou por falta de material">
+      </div>
+    </div>
+    <div class="modal-actions" style="justify-content:flex-start;">
+      <button type="button" class="btn btn-ghost" id="btnAddUpdate">+ Adicionar atualização</button>
+    </div>
     <div class="modal-actions">
       <button type="button" class="btn btn-danger" id="btnDelObra">Excluir</button>
       <button type="button" class="btn btn-ghost" id="btnEditObra">Editar</button>
@@ -527,6 +778,27 @@ function openDetail(o){
   document.getElementById("btnCloseDetail").addEventListener("click", closeModal);
   document.getElementById("btnEditObra").addEventListener("click", ()=> openForm(o));
   document.getElementById("btnDelObra").addEventListener("click", ()=> openDeleteConfirm1(o));
+  document.getElementById("btnAddUpdate").addEventListener("click", async (e)=>{
+    const data = document.getElementById("fUpdData").value || todayISO();
+    const texto = document.getElementById("fUpdTexto").value.trim();
+    if(!texto){ alert("Descreva o que aconteceu."); return; }
+    e.target.textContent = "Salvando…"; e.target.disabled = true;
+    try{
+      await updateDoc(doc(db, OBRAS_COL, o.id), { atualizacoes: arrayUnion({data, texto}) });
+      o.atualizacoes = Array.isArray(o.atualizacoes) ? [...o.atualizacoes, {data, texto}] : [{data, texto}];
+      openDetail(o);
+    }catch(err){
+      alert("Não consegui salvar a atualização.\n"+(err&&err.message?err.message:""));
+      e.target.textContent = "+ Adicionar atualização"; e.target.disabled = false;
+    }
+  });
+}
+
+function renderUpdatesList(o){
+  const atualizacoes = Array.isArray(o.atualizacoes) ? o.atualizacoes.slice().sort((a,b)=> (a.data||"")<(b.data||"")?1:-1) : [];
+  return atualizacoes.length
+    ? atualizacoes.map(a=>`<div class="update-item"><b>${fmt(a.data)}</b>${esc(a.texto)}</div>`).join("")
+    : `<p class="hint">Nenhuma atualização registrada.</p>`;
 }
 
 function openDeleteConfirm1(o){
@@ -615,8 +887,16 @@ function formHtml(o){
       </div>
     </div>
     <div class="field">
+      <label>Data de término real <span class="hint">(preencher quando a obra for concluída)</span></label>
+      <input type="date" id="fDataFim" value="${esc(o?.dataFim||"")}">
+    </div>
+    <div class="field">
       <label>Observações</label>
       <textarea id="fObs">${esc(o?.observacoes||"")}</textarea>
+    </div>
+    <div class="field">
+      <label>Resumo da obra <span class="hint">(o que aconteceu, de forma geral)</span></label>
+      <textarea id="fResumo">${esc(o?.resumo||"")}</textarea>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn btn-ghost" id="btnCancelForm">Cancelar</button>
@@ -644,7 +924,9 @@ function openForm(o){
       status: document.getElementById("fStatus").value,
       dataInicio: document.getElementById("fInicio").value,
       duracaoDias: Number(document.getElementById("fDuracao").value)||0,
-      observacoes: document.getElementById("fObs").value.trim()
+      dataFim: document.getElementById("fDataFim").value,
+      observacoes: document.getElementById("fObs").value.trim(),
+      resumo: document.getElementById("fResumo").value.trim()
     };
     if(!data.cliente){ alert("Informe o cliente/unidade."); return; }
     const btn = document.getElementById("btnSaveForm");
