@@ -465,7 +465,12 @@ function filteredObras(){
 
 function countsByUf(){
   const c = {};
-  obrasForTab().forEach(o=>{ if(o.uf) c[o.uf] = (c[o.uf]||0)+1; });
+  obrasForTab().forEach(o=>{
+    if(!o.uf) return;
+    if(filterStatus && o.status !== filterStatus) return;
+    if(filterTecnico && o.tecnico !== filterTecnico) return;
+    c[o.uf] = (c[o.uf]||0)+1;
+  });
   return c;
 }
 
@@ -502,6 +507,7 @@ function renderStats(){
       filterStatus = (filterStatus === f) ? "" : f;
       document.getElementById("filterStatus").value = filterStatus;
       renderStats();
+      renderMap();
       renderList();
     });
   });
@@ -611,10 +617,12 @@ document.getElementById("searchInput").addEventListener("input", e=>{
 document.getElementById("filterStatus").addEventListener("change", e=>{
   filterStatus = e.target.value;
   renderStats();
+  renderMap();
   renderList();
 });
 document.getElementById("filterTecnico").addEventListener("change", e=>{
   filterTecnico = e.target.value;
+  renderMap();
   renderList();
 });
 
