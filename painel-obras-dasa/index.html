@@ -69,6 +69,10 @@ main{padding:22px 0 60px;}
 .stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
 .stat b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums;font-family:'Space Grotesk',sans-serif;}
 .stat span{color:var(--fg-muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;}
+.stat-clickable{cursor:pointer;transition:border-color .15s,background .15s;}
+.stat-clickable:hover{border-color:var(--brand);}
+.stat-clickable.active{border-color:var(--brand);background:color-mix(in srgb, var(--brand) 12%, var(--surface));}
+.stat-clickable.active span{color:var(--brand);}
 .layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:20px;align-items:start;}
 @media (max-width:860px){.layout{grid-template-columns:1fr;}}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;}
@@ -207,6 +211,11 @@ main{padding:22px 0 60px;}
     <div class="panel">
       <h2>Relatórios</h2>
       <div class="filters-row">
+        <select id="relatorioFocal">
+          <option value="joao">Foco: DASA João</option>
+          <option value="vargas">Foco: DASA Vargas</option>
+          <option value="todos">Foco: Todos</option>
+        </select>
         <select id="relatorioTipo">
           <option value="andamento">Obras em andamento</option>
           <option value="concluidas">Obras concluídas</option>
@@ -419,9 +428,14 @@ let filterStatus = "";
 let filterTecnico = "";
 
 function obrasForTab(){
-  const allowed = ufsAllowedForTab(activeTab);
-  if(!allowed) return obras;
-  return obras.filter(o=> o.uf && allowed.has(o.uf));
+  // Separação por responsável: cada obra pertence a um foco (João ou Vargas) e nunca aparece no outro,
+  // mesmo que esteja num estado que, geograficamente, também seria permitido para o outro foco.
+  return obras.filter(o=> (o.focal || "joao") === activeTab);
+}
+
+function obrasForFocal(focal){
+  if(focal === "todos") return obras;
+  return obras.filter(o=> (o.focal || "joao") === focal);
 }
 
 function setSyncState(state, label){
@@ -469,12 +483,28 @@ function renderStats(){
   const emAndamento = base.filter(o=>o.status==="andamento").length;
   const concluidas = base.filter(o=>o.status==="concluida").length;
   const estados = new Set(base.map(o=>o.uf).filter(Boolean)).size;
-  document.getElementById("stats").innerHTML = `
-    <div class="stat"><b>${total}</b><span>Obras</span></div>
-    <div class="stat"><b>${emAndamento}</b><span>Em andamento</span></div>
-    <div class="stat"><b>${concluidas}</b><span>Concluídas</span></div>
-    <div class="stat"><b>${estados}</b><span>Estados</span></div>
-  `;
+  // Primeiro quadrante é só "Em andamento"; "Obras" continua sendo o total (inclui concluídas).
+  // Os 3 primeiros quadrantes funcionam como filtro de status: clicar aplica/remove o filtro.
+  const cards = [
+    {filter:"andamento", label:"Em andamento", value:emAndamento},
+    {filter:"", label:"Obras", value:total},
+    {filter:"concluida", label:"Concluídas", value:concluidas},
+    {filter:null, label:"Estados", value:estados}
+  ];
+  document.getElementById("stats").innerHTML = cards.map(c=>{
+    const clickable = c.filter !== null;
+    const active = clickable && filterStatus === c.filter;
+    return `<div class="stat${clickable?" stat-clickable":""}${active?" active":""}" ${clickable?`data-filter="${c.filter}" title="Clique para filtrar a lista"`:""}><b>${c.value}</b><span>${c.label}</span></div>`;
+  }).join("");
+  document.querySelectorAll("#stats .stat-clickable").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const f = el.getAttribute("data-filter");
+      filterStatus = (filterStatus === f) ? "" : f;
+      document.getElementById("filterStatus").value = filterStatus;
+      renderStats();
+      renderList();
+    });
+  });
 }
 
 function colorForCount(n, max){
@@ -580,6 +610,7 @@ document.getElementById("searchInput").addEventListener("input", e=>{
 });
 document.getElementById("filterStatus").addEventListener("change", e=>{
   filterStatus = e.target.value;
+  renderStats();
   renderList();
 });
 document.getElementById("filterTecnico").addEventListener("change", e=>{
@@ -607,7 +638,7 @@ document.querySelector('#tabsBar .tab-btn[data-tab="joao"]').classList.add("acti
 // Relatórios
 // ---------------------------------------------------------------------------
 function relatorioRows(tipo){
-  const base = obrasForTab();
+  const base = obrasForFocal(document.getElementById("relatorioFocal").value);
   if(tipo==="andamento") return base.filter(o=>o.status==="andamento");
   if(tipo==="concluidas") return base.filter(o=>o.status==="concluida");
   if(tipo==="atrasadas"){
@@ -647,7 +678,9 @@ function renderRelatorios(){
   obraSelect.hidden = tipo !== "resumo-obra";
 
   if(tipo === "por-estado"){
-    const rows = Object.entries(countsByUf()).sort((a,b)=>b[1]-a[1]);
+    const c = {};
+    obrasForFocal(document.getElementById("relatorioFocal").value).forEach(o=>{ if(o.uf) c[o.uf] = (c[o.uf]||0)+1; });
+    const rows = Object.entries(c).sort((a,b)=>b[1]-a[1]);
     content.innerHTML = rows.length ? `<table class="report-table"><thead><tr><th>UF</th><th>Estado</th><th>Obras</th></tr></thead><tbody>
       ${rows.map(([uf,n])=>`<tr><td>${esc(uf)}</td><td>${esc(UF_NOME[uf]||uf)}</td><td>${n}</td></tr>`).join("")}
     </tbody></table>` : `<div class="empty"><h3>Sem dados</h3></div>`;
@@ -655,7 +688,7 @@ function renderRelatorios(){
   }
   if(tipo === "por-tecnico"){
     const c = {};
-    obrasForTab().forEach(o=>{ const t=o.tecnico||"(sem técnico)"; c[t]=(c[t]||0)+1; });
+    obrasForFocal(document.getElementById("relatorioFocal").value).forEach(o=>{ const t=o.tecnico||"(sem técnico)"; c[t]=(c[t]||0)+1; });
     const rows = Object.entries(c).sort((a,b)=>b[1]-a[1]);
     content.innerHTML = rows.length ? `<table class="report-table"><thead><tr><th>Técnico</th><th>Obras</th></tr></thead><tbody>
       ${rows.map(([t,n])=>`<tr><td>${esc(t)}</td><td>${n}</td></tr>`).join("")}
@@ -663,13 +696,13 @@ function renderRelatorios(){
     return;
   }
   if(tipo === "resumo-obra"){
-    const lista = obrasForTab().slice().sort((a,b)=>(a.cliente||"").localeCompare(b.cliente||""));
+    const lista = obrasForFocal(document.getElementById("relatorioFocal").value).slice().sort((a,b)=>(a.cliente||"").localeCompare(b.cliente||""));
     const prevSelected = obraSelect.value;
     obraSelect.innerHTML = lista.map(o=>`<option value="${esc(o.id)}">${esc(o.cliente||"(sem nome)")}</option>`).join("");
     if(lista.some(o=>o.id===prevSelected)) obraSelect.value = prevSelected;
     const render1 = ()=>{
       const o = obras.find(x=>x.id===obraSelect.value) || lista[0];
-      content.innerHTML = o ? resumoObraHtml(o) : `<div class="empty"><h3>Nenhuma obra nessa região</h3></div>`;
+      content.innerHTML = o ? resumoObraHtml(o) : `<div class="empty"><h3>Nenhuma obra nesse foco</h3></div>`;
     };
     obraSelect.onchange = render1;
     render1();
@@ -684,14 +717,17 @@ function renderRelatorios(){
 }
 
 document.getElementById("relatorioTipo").addEventListener("change", renderRelatorios);
+document.getElementById("relatorioFocal").addEventListener("change", renderRelatorios);
 document.getElementById("btnPrintRelatorio").addEventListener("click", ()=> window.print());
 document.getElementById("btnExportCsv").addEventListener("click", ()=>{
   const tipo = document.getElementById("relatorioTipo").value;
+  const focalSel = document.getElementById("relatorioFocal").value;
   let rows = [];
   if(tipo==="por-estado"){
-    rows = [["UF","Estado","Obras"]].concat(Object.entries(countsByUf()).sort((a,b)=>b[1]-a[1]).map(([uf,n])=>[uf,UF_NOME[uf]||uf,n]));
+    const c={}; obrasForFocal(focalSel).forEach(o=>{ if(o.uf) c[o.uf] = (c[o.uf]||0)+1; });
+    rows = [["UF","Estado","Obras"]].concat(Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([uf,n])=>[uf,UF_NOME[uf]||uf,n]));
   } else if(tipo==="por-tecnico"){
-    const c={}; obrasForTab().forEach(o=>{ const t=o.tecnico||"(sem técnico)"; c[t]=(c[t]||0)+1; });
+    const c={}; obrasForFocal(focalSel).forEach(o=>{ const t=o.tecnico||"(sem técnico)"; c[t]=(c[t]||0)+1; });
     rows = [["Técnico","Obras"]].concat(Object.entries(c).sort((a,b)=>b[1]-a[1]));
   } else if(tipo==="resumo-obra"){
     const o = obras.find(x=>x.id===document.getElementById("relatorioObraSelect").value);
@@ -831,11 +867,28 @@ function openDeleteConfirm2(o){
   });
 }
 
+function ufOptionsFor(focal, selectedUfValue){
+  const allowed = ufsAllowedForTab(focal);
+  return Object.entries(UF_NOME)
+    .filter(([k])=> !allowed || allowed.has(k))
+    .map(([k,v])=>`<option value="${k}" ${selectedUfValue===k?"selected":""}>${k} — ${v}</option>`)
+    .join("");
+}
+
 function formHtml(o){
   const cep = o?.cep||"";
   const uf = o?.uf||"";
+  const focal = o?.focal || (activeTab==="vargas" ? "vargas" : "joao");
   return `
     <h3>${o ? "Editar obra" : "Nova obra"}</h3>
+    <div class="field">
+      <label>Foco / Responsável</label>
+      <select id="fFocal">
+        <option value="joao" ${focal==="joao"?"selected":""}>DASA João</option>
+        <option value="vargas" ${focal==="vargas"?"selected":""}>DASA Vargas</option>
+      </select>
+      <div class="hint">Define em qual aba essa obra aparece. As obras de João e de Vargas nunca se misturam, mesmo quando são do mesmo estado.</div>
+    </div>
     <div class="field">
       <label>Cliente / Unidade</label>
       <input type="text" id="fCliente" autocomplete="off" value="${esc(o?.cliente||"")}" placeholder="ex.: DASA – Leblon Ataulfo de Paiva 566">
@@ -849,7 +902,7 @@ function formHtml(o){
         <label>Estado (UF)</label>
         <select id="fUf">
           <option value="">—</option>
-          ${Object.entries(UF_NOME).map(([k,v])=>`<option value="${k}" ${uf===k?"selected":""}>${k} — ${v}</option>`).join("")}
+          ${ufOptionsFor(focal, uf)}
         </select>
       </div>
     </div>
@@ -910,11 +963,19 @@ function openForm(o){
   document.getElementById("overlay").hidden = false;
   document.getElementById("fCep").addEventListener("blur", e=>{
     const guess = ufFromCep(e.target.value);
-    if(guess) document.getElementById("fUf").value = guess;
+    const ufSel = document.getElementById("fUf");
+    if(guess && [...ufSel.options].some(opt=>opt.value===guess)) ufSel.value = guess;
+  });
+  document.getElementById("fFocal").addEventListener("change", e=>{
+    const ufSel = document.getElementById("fUf");
+    const current = ufSel.value;
+    ufSel.innerHTML = `<option value="">—</option>${ufOptionsFor(e.target.value, current)}`;
+    if(![...ufSel.options].some(opt=>opt.value===current)) ufSel.value = "";
   });
   document.getElementById("btnCancelForm").addEventListener("click", closeModal);
   document.getElementById("btnSaveForm").addEventListener("click", async ()=>{
     const data = {
+      focal: document.getElementById("fFocal").value,
       cliente: document.getElementById("fCliente").value.trim(),
       cep: document.getElementById("fCep").value.trim(),
       uf: document.getElementById("fUf").value,
