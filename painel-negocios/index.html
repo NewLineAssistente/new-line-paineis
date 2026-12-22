@@ -44,6 +44,7 @@
   color-scheme: dark;
 }
 *{box-sizing:border-box;}
+[hidden]{display:none!important;}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 'Inter',system-ui,sans-serif;}
 h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;}
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
@@ -51,6 +52,10 @@ h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;}
 .hero .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;}
 .hero h1{font-size:1.5rem;font-weight:600;letter-spacing:.2px;}
 .hero p{margin:.3rem 0 0;color:#D8E6DD;font-size:.9rem;}
+.sync-badge::before{content:"●";margin-right:5px;}
+.sync-badge.sync-live::before{color:#8FE0A8;}
+.sync-badge.sync-error::before{color:var(--danger);}
+.sync-badge.sync-local::before{color:#D8E6DD;opacity:.5;}
 main{padding:22px 0 60px;}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px;}
 .stats[hidden]{display:none;}
@@ -69,15 +74,18 @@ main{padding:22px 0 60px;}
 .tier-legend-row{display:flex;align-items:flex-start;gap:10px;font-size:.78rem;color:var(--fg-muted);}
 .tier-legend-row b.pill{flex:none;}
 .tier-legend-row span{line-height:1.4;}
-.progress-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:22px;}
-.progress-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:.85rem;color:var(--fg-muted);}
+.progress-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:22px;display:flex;flex-direction:column;gap:8px;}
+.progress-top{display:flex;justify-content:space-between;align-items:baseline;font-size:.85rem;color:var(--fg-muted);gap:8px;flex-wrap:wrap;}
 .progress-top b{color:var(--fg);font-size:1rem;font-family:'Space Grotesk',sans-serif;}
 .progress-track{height:10px;border-radius:6px;background:var(--muted-bg);overflow:hidden;}
 .progress-fill{height:100%;background:var(--gold);border-radius:6px;}
+.progress-edit{display:flex;justify-content:flex-end;}
+.progress-edit button{font-size:.74rem;padding:.3rem .65rem;}
 .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
 .tab-btn{appearance:none;border:1px solid var(--border);background:var(--surface);color:var(--fg-muted);border-radius:999px;padding:.45rem 1rem;font:inherit;font-weight:600;font-size:.82rem;cursor:pointer;}
 .tab-btn.active{background:var(--brand);color:var(--brand-fg);border-color:var(--brand);}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center;justify-content:space-between;}
+.toolbar-filters{display:flex;gap:10px;flex-wrap:wrap;flex:1;}
 .toolbar input, .toolbar select{padding:.5rem .7rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:.85rem;}
 .toolbar input{flex:1;min-width:180px;}
 .pill{font-size:.68rem;font-weight:700;padding:.25rem .55rem;border-radius:999px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;}
@@ -93,11 +101,12 @@ tbody tr:last-child td{border-bottom:none;}
 tbody tr:hover{background:var(--surface-2);}
 td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
 .empty{text-align:center;padding:40px 20px;color:var(--fg-muted);}
-.evo-sub{display:flex;gap:8px;margin-bottom:18px;}
+.evo-sub{display:flex;gap:8px;margin-bottom:18px;justify-content:space-between;flex-wrap:wrap;}
 .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px;}
 .chart-card h3{font-size:.95rem;margin-bottom:14px;color:var(--fg);}
 .bars{display:flex;align-items:flex-end;gap:18px;height:200px;padding:0 4px;}
-.bar-group{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0;}
+.bar-group{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0;cursor:pointer;}
+.bar-group:hover .bar-label{color:var(--brand);}
 .bar-pair{display:flex;align-items:flex-end;gap:5px;height:160px;width:100%;justify-content:center;}
 .bar{width:26px;border-radius:4px 4px 0 0;position:relative;min-height:2px;}
 .bar-label{font-size:.7rem;color:var(--fg-muted);margin-top:6px;text-align:center;white-space:nowrap;}
@@ -114,20 +123,62 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
 .rank-rrm{text-align:right;flex:none;}
 .rank-rrm b{font-family:'Space Grotesk',sans-serif;font-size:.95rem;display:block;}
 .rank-rrm span{font-size:.68rem;color:var(--fg-muted);}
+.btn{appearance:none;border:1px solid transparent;border-radius:8px;padding:.5rem .9rem;font:inherit;font-weight:600;cursor:pointer;}
+.btn-ghost{background:transparent;color:var(--fg);border-color:var(--border);}
+.btn-ghost:hover{background:var(--surface-2);}
+.btn-brand{background:var(--brand);color:var(--brand-fg);}
+.btn-danger{background:var(--danger-bg);color:var(--danger);}
+.btn-small{font-size:.76rem;padding:.35rem .6rem;}
+.overlay{position:fixed;inset:0;background:rgba(10,16,12,.5);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto;z-index:50;}
+.overlay[hidden]{display:none;}
+.modal{background:var(--surface);border-radius:14px;padding:20px;max-width:440px;width:100%;margin-top:40px;}
+.modal h3{margin-bottom:4px;}
+.modal .meta{color:var(--fg-muted);font-size:.78rem;margin-bottom:10px;}
+.modal .desc{font-size:.9rem;margin-bottom:14px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:.78rem;font-weight:600;color:var(--fg-muted);margin-bottom:4px;}
+.field input,.field select,.field textarea{width:100%;padding:.55rem .7rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.hint{font-size:.74rem;color:var(--fg-muted);margin-top:-6px;margin-bottom:10px;}
+.login-gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg);}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px 28px;max-width:360px;width:100%;text-align:center;}
+.login-box h2{font-size:1.2rem;margin-bottom:10px;}
+.login-box p{color:var(--fg-muted);font-size:.88rem;margin:0 0 18px;}
+.login-box .btn{width:100%;}
+.login-error{color:var(--danger);font-size:.8rem;margin:12px 0 0;}
 @media (max-width:640px){
   .bars{gap:8px;}
   .bar-pair{width:auto;}
   .bar{width:16px;}
+  .field-row{grid-template-columns:1fr;}
 }
 </style>
 </head>
 <body>
 
+<div id="loginGate" class="login-gate">
+  <div class="login-box">
+    <h2>Painel de Negócios — New Line</h2>
+    <p>Acesso restrito à equipe New Line Segurança. Entre com seu e-mail da empresa para continuar.</p>
+    <button type="button" class="btn btn-brand" id="btnGoogleLogin">Entrar com Google</button>
+    <p id="loginError" class="login-error" hidden></p>
+  </div>
+</div>
+
+<div id="appRoot" hidden>
+
 <div class="hero">
   <div class="wrap">
     <div>
       <h1>Painel de Negócios — New Line</h1>
-      <p id="subtitle">Funil de vendas e RRM — atualizado em 04/12/2026</p>
+      <p id="subtitle">Funil de vendas e RRM</p>
+      <p id="syncBadge" class="sync-badge sync-local">Conectando…</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="userBadge" style="font-size:.78rem;color:#D8E6DD;"></span>
+      <button type="button" class="btn btn-ghost" id="btnLogout" style="border-color:rgba(255,255,255,.4);color:#fff;">Sair</button>
+      <button type="button" class="btn btn-brand" id="btnNovoNegocio">+ Novo Negócio</button>
     </div>
   </div>
 </div>
@@ -135,8 +186,9 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
 <main class="wrap">
   <div class="stats" id="stats"></div>
   <div class="progress-card" id="progressCard">
-    <div class="progress-top"><span>% da Meta Atingida · Prazo: abril/2027</span><b id="metaPct">—</b></div>
+    <div class="progress-top"><span>% da Meta Atingida · Prazo: <span id="prazoLabel">—</span></span><b id="metaPct">—</b></div>
     <div class="progress-track"><div class="progress-fill" id="metaFill" style="width:0%"></div></div>
+    <div class="progress-edit"><button type="button" class="btn btn-ghost btn-small" id="btnEditConfig">Editar meta/carteira</button></div>
   </div>
 
   <div class="tabs">
@@ -148,17 +200,17 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
 
   <div id="negociosView">
     <div class="toolbar">
-      <input type="text" id="searchInput" placeholder="Buscar negócio...">
-      <select id="statusFilter">
-        <option value="all">Todos os status</option>
-        <option value="Aberto">Abertos</option>
-        <option value="Ganho">Ganhos</option>
-      </select>
-      <select id="respFilter">
-        <option value="all">Todos os responsáveis</option>
-        <option value="Felipe Di Biase">Felipe Di Biase</option>
-        <option value="Bruna Coelho">Bruna Coelho</option>
-      </select>
+      <div class="toolbar-filters">
+        <input type="text" id="searchInput" placeholder="Buscar negócio...">
+        <select id="statusFilter">
+          <option value="all">Todos os status</option>
+          <option value="Aberto">Abertos</option>
+          <option value="Ganho">Ganhos</option>
+        </select>
+        <select id="respFilter">
+          <option value="all">Todos os responsáveis</option>
+        </select>
+      </div>
     </div>
     <div class="table-wrap">
       <table>
@@ -170,6 +222,7 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
             <th>Responsável</th>
             <th>Data</th>
             <th class="num">RRM (R$)</th>
+            <th></th>
           </tr>
         </thead>
         <tbody id="negociosBody"></tbody>
@@ -179,8 +232,11 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
 
   <div id="evolucaoView" hidden>
     <div class="evo-sub">
-      <button class="tab-btn active" id="subMensal" type="button">Mensal</button>
-      <button class="tab-btn" id="subSemanal" type="button">Semanal</button>
+      <div style="display:flex;gap:8px;">
+        <button class="tab-btn active" id="subMensal" type="button">Mensal</button>
+        <button class="tab-btn" id="subSemanal" type="button">Semanal</button>
+      </div>
+      <button type="button" class="btn btn-ghost btn-small" id="btnNovoMes">+ Novo mês</button>
     </div>
     <div class="legend">
       <span><i style="background:var(--blue)"></i>Negócios criados</span>
@@ -198,6 +254,7 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
       <h3 id="chartTitle2">RRM Pipeline vs. RRM Ganho — por mês</h3>
       <div class="bars" id="chartRRM"></div>
     </div>
+    <p class="hint" id="evoHint">Clique numa barra de um mês para editar os números daquele mês. (Disponível só na visão Mensal.)</p>
   </div>
 
   <div id="rankingView" hidden>
@@ -225,84 +282,174 @@ td.num, th.num{text-align:right;font-variant-numeric:tabular-nums;}
   </div>
 </main>
 
-<script>
-(function(){
-"use strict";
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" id="modalBody"></div>
+</div>
+</div>
 
-// ---- dados (Painel de Negócios — New Line Segurança, atualizado em 04/12/2026) ----
-var META_RRM = 150000;
-var RRM_ATUAL_CARTEIRA = 63290.06;
-var FALTA_PARA_META = 86709.94;
-var PCT_META_ATINGIDA = 0.2711060577368638;
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getFirestore, collection, doc, getDocs, setDoc, updateDoc, deleteDoc,
+  onSnapshot, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-var DEALS = [
-  {nome:"Assembleia One", valor:81000, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-18", rrm:2250},
-  {nome:"Condomínio Limoeiro", valor:56663.48, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-18", rrm:1518.43},
-  {nome:"Waimea Bay Beach Residence", valor:56500, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-18", rrm:1500},
-  {nome:"You Botafogo", valor:2500, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-18", rrm:0},
-  {nome:"Mont Seny", valor:140028.68, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-16", rrm:3646.63},
-  {nome:"Thai Condominium", valor:223083.52, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-16", rrm:5727.32},
-  {nome:"DASA", valor:140679.86, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-16", rrm:0},
-  {nome:"Vila Esplendida", valor:243980.48, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-13", rrm:4885.01},
-  {nome:"Bougainvillea", valor:84586.8, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-12", rrm:2238.8},
-  {nome:"Residência", valor:21564, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-12", rrm:599},
-  {nome:"Galeria Hércules", valor:19152, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-12", rrm:399},
-  {nome:"Porto da Lagoa", valor:75032.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-10", rrm:2006.45},
-  {nome:"Collins", valor:2542.85, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-09", rrm:0},
-  {nome:"Condomínio Ed. Alceu Amoroso Lima", valor:81916.4, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-09", rrm:2194.9},
-  {nome:"SIG Engenharia", valor:606113.9, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-06", rrm:0},
-  {nome:"Soc. Bras. de Análises Clínicas", valor:49219.52, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:952.49},
-  {nome:"Solar do Barão", valor:42230.4, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:849.8},
-  {nome:"Marques de Barbacena", valor:24945.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:499.9},
-  {nome:"Crasto Gama", valor:149452.52, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-05", rrm:4012.57},
-  {nome:"George Seurat", valor:94598.88, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-05", rrm:1970.81},
-  {nome:"Sobrado", valor:8398.8, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-05", rrm:699.9},
-  {nome:"Condomínio Mércurio", valor:39024.08, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-05", rrm:755.71},
-  {nome:"Corporate 366", valor:61061.78, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
-  {nome:"Ed São Matheus", valor:70878.84, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1087.07},
-  {nome:"Vila das Fontes", valor:86490.96, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1698.77},
-  {nome:"Ed Santa Emilia", valor:24902, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:499},
-  {nome:"Onix", valor:45623.31, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:0},
-  {nome:"Romulo e Remo", valor:4601.05, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
-  {nome:"Ed Pena Siena", valor:48629.36, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:987.07},
-  {nome:"Pasteur Pallace", valor:169994.88, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:3447.81},
-  {nome:"Condomínio Varandas", valor:0, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:0},
-  {nome:"Saint Marcellin", valor:8770.64, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
-  {nome:"Plaza Elysees", valor:105232.4, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:2148.8},
-  {nome:"Paço Del Rey", valor:104496.96, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1995.77},
-  {nome:"Condomínio Portofino", valor:97308.5, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:1966.5},
-  {nome:"Edifício Panorama - Reconquista", valor:39522.44, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:1042.29},
-  {nome:"Epitácio 2080", valor:77748, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:1993},
-  {nome:"Canto do Piraque", valor:287804.88, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:7994.58},
-  {nome:"Gat Logística", valor:2625, status:"Ganho", resp:"Felipe Di Biase", data:"2026-10-19", rrm:0},
-  {nome:"Reserva Beach Studio", valor:109946.52, status:"Aberto", resp:"Felipe Di Biase", data:"2026-10-19", rrm:2997.82},
-  {nome:"Condomínio Reseda", valor:33278, status:"Aberto", resp:"Bruna Coelho", data:"2026-10-14", rrm:898},
-  {nome:"Condomínio Itabirito", valor:247201.92, status:"Aberto", resp:"Felipe Di Biase", data:"2026-10-06", rrm:6679.22},
-  {nome:"ASSAPE", valor:776250.86, status:"Aberto", resp:"Bruna Coelho", data:"2026-09-21", rrm:11334.82},
-  {nome:"Green Baystar", valor:0, status:"Aberto", resp:"Felipe Di Biase", data:"2026-09-21", rrm:0},
-  {nome:"Edifício Bellis", valor:32029.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-09-14", rrm:849.7},
-  {nome:"Positano", valor:91800, status:"Ganho", resp:"Bruna Coelho", data:"2026-09-15", rrm:2550},
-  {nome:"Casa Design", valor:91800, status:"Ganho", resp:"Bruna Coelho", data:"2026-09-16", rrm:2550},
-  {nome:"UFINET São Cristóvão", valor:58038.8, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-30", rrm:1585.8},
-  {nome:"Condomínio Muniz Barreto", valor:274518.72, status:"Aberto", resp:"Bruna Coelho", data:"2026-12-04", rrm:7375.52},
-  {nome:"Condomínio Lá Maison de Gauguin", valor:89289, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-26", rrm:2355.25},
-  {nome:"Ed Castilho Gama", valor:66095.04, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-26", rrm:1314.48},
-  {nome:"San Remo", valor:295797.72, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-19", rrm:8008.27}
+const firebaseConfig = {
+  apiKey: "AIzaSyD7pkb98Comzv-XIwApAiOfBhLsCrGzwUY",
+  authDomain: "painel-dasa.firebaseapp.com",
+  projectId: "painel-dasa",
+  storageBucket: "painel-dasa.firebasestorage.app",
+  messagingSenderId: "1080276100026",
+  appId: "1:1080276100026:web:3af14889e72716f4907383"
+};
+
+// Só e-mails desse domínio (Google Workspace da New Line) conseguem entrar — mesmo
+// padrão do Painel de Obras e do Painel de Obras DASA.
+const ALLOWED_EMAIL_DOMAIN = "newlineseguranca.com.br";
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const DEALS_COL = "negocios_deals";
+const MENSAL_COL = "negocios_mensal";
+const CONFIG_COL = "negocios_config";
+const CONFIG_DOC_ID = "meta";
+
+// ---------------------------------------------------------------------------
+// Login (Google, restrito ao domínio da empresa)
+// ---------------------------------------------------------------------------
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ hd: ALLOWED_EMAIL_DOMAIN });
+
+function showLoginError(msg){
+  var el = document.getElementById("loginError");
+  el.textContent = msg;
+  el.hidden = false;
+}
+function isAllowedEmail(email){
+  return !!email && email.toLowerCase().endsWith("@"+ALLOWED_EMAIL_DOMAIN);
+}
+
+document.getElementById("btnGoogleLogin").addEventListener("click", async function(){
+  document.getElementById("loginError").hidden = true;
+  try{
+    var result = await signInWithPopup(auth, googleProvider);
+    if(!isAllowedEmail(result.user.email)){
+      await signOut(auth);
+      showLoginError("Use seu e-mail @"+ALLOWED_EMAIL_DOMAIN+" da New Line Segurança para entrar.");
+    }
+  }catch(e){
+    if(e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request"){
+      showLoginError("Não consegui entrar. Tente novamente.");
+      console.error(e);
+    }
+  }
+});
+document.getElementById("btnLogout").addEventListener("click", function(){ signOut(auth); });
+
+var liveStarted = false;
+var unsubscribeDeals = null, unsubscribeMensal = null, unsubscribeConfig = null;
+onAuthStateChanged(auth, function(user){
+  var allowed = user && isAllowedEmail(user.email);
+  document.getElementById("loginGate").hidden = !!allowed;
+  document.getElementById("appRoot").hidden = !allowed;
+  if(allowed){
+    document.getElementById("userBadge").textContent = user.email;
+    if(!liveStarted){ liveStarted = true; connectLive(); }
+  } else {
+    if(unsubscribeDeals){ unsubscribeDeals(); unsubscribeDeals = null; }
+    if(unsubscribeMensal){ unsubscribeMensal(); unsubscribeMensal = null; }
+    if(unsubscribeConfig){ unsubscribeConfig(); unsubscribeConfig = null; }
+    liveStarted = false;
+  }
+  if(!allowed && user){
+    signOut(auth);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Seed data — usado uma única vez pra popular o Firestore na primeira execução
+// (dados que já estavam no painel em 04/12/2026), e como fallback enquanto a
+// conexão ao vivo ainda não chegou.
+// ---------------------------------------------------------------------------
+var SEED_DEALS = [
+  {id:"assembleia-one", nome:"Assembleia One", valor:81000, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-18", rrm:2250},
+  {id:"condominio-limoeiro", nome:"Condomínio Limoeiro", valor:56663.48, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-18", rrm:1518.43},
+  {id:"waimea-bay-beach-residence", nome:"Waimea Bay Beach Residence", valor:56500, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-18", rrm:1500},
+  {id:"you-botafogo", nome:"You Botafogo", valor:2500, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-18", rrm:0},
+  {id:"mont-seny", nome:"Mont Seny", valor:140028.68, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-16", rrm:3646.63},
+  {id:"thai-condominium", nome:"Thai Condominium", valor:223083.52, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-16", rrm:5727.32},
+  {id:"dasa", nome:"DASA", valor:140679.86, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-16", rrm:0},
+  {id:"vila-esplendida", nome:"Vila Esplendida", valor:243980.48, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-13", rrm:4885.01},
+  {id:"bougainvillea", nome:"Bougainvillea", valor:84586.8, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-12", rrm:2238.8},
+  {id:"residencia", nome:"Residência", valor:21564, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-12", rrm:599},
+  {id:"galeria-hercules", nome:"Galeria Hércules", valor:19152, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-12", rrm:399},
+  {id:"porto-da-lagoa", nome:"Porto da Lagoa", valor:75032.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-10", rrm:2006.45},
+  {id:"collins", nome:"Collins", valor:2542.85, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-09", rrm:0},
+  {id:"condominio-ed-alceu-amoroso-lima", nome:"Condomínio Ed. Alceu Amoroso Lima", valor:81916.4, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-09", rrm:2194.9},
+  {id:"sig-engenharia", nome:"SIG Engenharia", valor:606113.9, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-06", rrm:0},
+  {id:"soc-bras-de-analises-clinicas", nome:"Soc. Bras. de Análises Clínicas", valor:49219.52, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:952.49},
+  {id:"solar-do-barao", nome:"Solar do Barão", valor:42230.4, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:849.8},
+  {id:"marques-de-barbacena", nome:"Marques de Barbacena", valor:24945.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-05", rrm:499.9},
+  {id:"crasto-gama", nome:"Crasto Gama", valor:149452.52, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-05", rrm:4012.57},
+  {id:"george-seurat", nome:"George Seurat", valor:94598.88, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-05", rrm:1970.81},
+  {id:"sobrado", nome:"Sobrado", valor:8398.8, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-05", rrm:699.9},
+  {id:"condominio-mercurio", nome:"Condomínio Mércurio", valor:39024.08, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-05", rrm:755.71},
+  {id:"corporate-366", nome:"Corporate 366", valor:61061.78, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
+  {id:"ed-sao-matheus", nome:"Ed São Matheus", valor:70878.84, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1087.07},
+  {id:"vila-das-fontes", nome:"Vila das Fontes", valor:86490.96, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1698.77},
+  {id:"ed-santa-emilia", nome:"Ed Santa Emilia", valor:24902, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:499},
+  {id:"onix", nome:"Onix", valor:45623.31, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:0},
+  {id:"romulo-e-remo", nome:"Romulo e Remo", valor:4601.05, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
+  {id:"ed-pena-siena", nome:"Ed Pena Siena", valor:48629.36, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:987.07},
+  {id:"pasteur-pallace", nome:"Pasteur Pallace", valor:169994.88, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:3447.81},
+  {id:"condominio-varandas", nome:"Condomínio Varandas", valor:0, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:0},
+  {id:"saint-marcellin", nome:"Saint Marcellin", valor:8770.64, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-04", rrm:0},
+  {id:"plaza-elysees", nome:"Plaza Elysees", valor:105232.4, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:2148.8},
+  {id:"paco-del-rey", nome:"Paço Del Rey", valor:104496.96, status:"Aberto", resp:"Felipe Di Biase", data:"2026-11-04", rrm:1995.77},
+  {id:"condominio-portofino", nome:"Condomínio Portofino", valor:97308.5, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:1966.5},
+  {id:"edificio-panorama-reconquista", nome:"Edifício Panorama - Reconquista", valor:39522.44, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:1042.29},
+  {id:"epitacio-2080", nome:"Epitácio 2080", valor:77748, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:1993},
+  {id:"canto-do-piraque", nome:"Canto do Piraque", valor:287804.88, status:"Ganho", resp:"Bruna Coelho", data:"2026-11-04", rrm:7994.58},
+  {id:"gat-logistica", nome:"Gat Logística", valor:2625, status:"Ganho", resp:"Felipe Di Biase", data:"2026-10-19", rrm:0},
+  {id:"reserva-beach-studio", nome:"Reserva Beach Studio", valor:109946.52, status:"Aberto", resp:"Felipe Di Biase", data:"2026-10-19", rrm:2997.82},
+  {id:"condominio-reseda", nome:"Condomínio Reseda", valor:33278, status:"Aberto", resp:"Bruna Coelho", data:"2026-10-14", rrm:898},
+  {id:"condominio-itabirito", nome:"Condomínio Itabirito", valor:247201.92, status:"Aberto", resp:"Felipe Di Biase", data:"2026-10-06", rrm:6679.22},
+  {id:"assape", nome:"ASSAPE", valor:776250.86, status:"Aberto", resp:"Bruna Coelho", data:"2026-09-21", rrm:11334.82},
+  {id:"green-baystar", nome:"Green Baystar", valor:0, status:"Aberto", resp:"Felipe Di Biase", data:"2026-09-21", rrm:0},
+  {id:"edificio-bellis", nome:"Edifício Bellis", valor:32029.2, status:"Aberto", resp:"Bruna Coelho", data:"2026-09-14", rrm:849.7},
+  {id:"positano", nome:"Positano", valor:91800, status:"Ganho", resp:"Bruna Coelho", data:"2026-09-15", rrm:2550},
+  {id:"casa-design", nome:"Casa Design", valor:91800, status:"Ganho", resp:"Bruna Coelho", data:"2026-09-16", rrm:2550},
+  {id:"ufinet-sao-cristovao", nome:"UFINET São Cristóvão", valor:58038.8, status:"Ganho", resp:"Felipe Di Biase", data:"2026-11-30", rrm:1585.8},
+  {id:"condominio-muniz-barreto", nome:"Condomínio Muniz Barreto", valor:274518.72, status:"Aberto", resp:"Bruna Coelho", data:"2026-12-04", rrm:7375.52},
+  {id:"condominio-la-maison-de-gauguin", nome:"Condomínio Lá Maison de Gauguin", valor:89289, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-26", rrm:2355.25},
+  {id:"ed-castilho-gama", nome:"Ed Castilho Gama", valor:66095.04, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-26", rrm:1314.48},
+  {id:"san-remo", nome:"San Remo", valor:295797.72, status:"Aberto", resp:"Bruna Coelho", data:"2026-11-19", rrm:8008.27}
 ];
 
-var MONTHLY = [
-  {label:"Set/26", criados:3, ganhos:0, rrmPipeline:12184.52, rrmGanho:0},
-  {label:"Out/26", criados:4, ganhos:1, rrmPipeline:10575.04, rrmGanho:0},
-  {label:"Nov/26", criados:38, ganhos:10, rrmPipeline:44745.59, rrmGanho:16821.79},
-  {label:"Dez/26", criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
-  {label:"Jan/27", criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
-  {label:"Fev/27", criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
-  {label:"Mar/27", criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
-  {label:"Abr/27", criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0}
+var SEED_MENSAL = [
+  {id:"2026-09", label:"Set/26", ordem:1, criados:3, ganhos:0, rrmPipeline:12184.52, rrmGanho:0},
+  {id:"2026-10", label:"Out/26", ordem:2, criados:4, ganhos:1, rrmPipeline:10575.04, rrmGanho:0},
+  {id:"2026-11", label:"Nov/26", ordem:3, criados:38, ganhos:10, rrmPipeline:44745.59, rrmGanho:16821.79},
+  {id:"2026-12", label:"Dez/26", ordem:4, criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
+  {id:"2027-01", label:"Jan/27", ordem:5, criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
+  {id:"2027-02", label:"Fev/27", ordem:6, criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
+  {id:"2027-03", label:"Mar/27", ordem:7, criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0},
+  {id:"2027-04", label:"Abr/27", ordem:8, criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0}
 ];
+
+var SEED_CONFIG = {metaRRM:150000, rrmAtualCarteira:63290.06, pctMetaAtingida:0.2711060577368638, prazoMeta:"abril/2027"};
+
+var liveDeals = null, liveMensal = null, liveConfig = null;
+function dealsList(){ return liveDeals || SEED_DEALS; }
+function mensalList(){ return (liveMensal || SEED_MENSAL).slice().sort(function(a,b){ return (a.ordem||0)-(b.ordem||0); }); }
+function configData(){ return liveConfig || SEED_CONFIG; }
 
 function brl(n){
-  return n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+  return Number(n||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 }
 function brlShort(n){
   if(Math.abs(n)>=1000000) return 'R$ '+(n/1000000).toFixed(1).replace('.',',')+'M';
@@ -318,39 +465,61 @@ function esc(s){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
   });
 }
+function slugify(s){
+  return String(s||"").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"") || "negocio";
+}
 
-// ---- derived stats ----
-var abertos = DEALS.filter(function(d){return d.status==="Aberto";});
-var ganhos = DEALS.filter(function(d){return d.status==="Ganho";});
-var rrmPipeline = abertos.reduce(function(s,d){return s+d.rrm;},0);
-var rrmGanhos = ganhos.reduce(function(s,d){return s+d.rrm;},0);
-
+// ---------------------------------------------------------------------------
+// Stats / progresso
+// ---------------------------------------------------------------------------
 function renderStats(){
+  var DEALS = dealsList();
+  var cfg = configData();
+  var abertos = DEALS.filter(function(d){return d.status==="Aberto";});
+  var ganhos = DEALS.filter(function(d){return d.status==="Ganho";});
+  var rrmPipeline = abertos.reduce(function(s,d){return s+d.rrm;},0);
+  var rrmGanhos = ganhos.reduce(function(s,d){return s+d.rrm;},0);
+  var faltaParaMeta = Math.max(0, cfg.metaRRM - cfg.rrmAtualCarteira);
+
   var html = [
-    ['Meta RRM (até Abr/27)', brl(META_RRM), '', 'stat-meta'],
-    ['RRM Atual (Carteira)', brl(RRM_ATUAL_CARTEIRA), '', ''],
+    ['Meta RRM (até '+esc(cfg.prazoMeta||"—")+')', brl(cfg.metaRRM), '', 'stat-meta'],
+    ['RRM Atual (Carteira)', brl(cfg.rrmAtualCarteira), '', ''],
     ['RRM Pipeline (Abertos)', brl(rrmPipeline), '', ''],
-    ['Falta p/ Meta', brl(FALTA_PARA_META), '', ''],
-    ['RRM Ganhos (Set/26-Abr/27)', brl(rrmGanhos), '', 'stat-rrm-ganhos'],
+    ['Falta p/ Meta', brl(faltaParaMeta), '', ''],
+    ['RRM Ganhos', brl(rrmGanhos), '', 'stat-rrm-ganhos'],
     ['Total de Negócios', DEALS.length, abertos.length+' abertos · '+ganhos.length+' ganhos', '']
   ].map(function(row){
     var sub = row[2] ? '<span class="stat-sub">'+row[2]+'</span>' : '';
     return '<div class="stat '+row[3]+'"><b>'+row[1]+'</b><span>'+row[0]+'</span>'+sub+'</div>';
   }).join('');
   document.getElementById('stats').innerHTML = html;
-  document.getElementById('metaPct').textContent = (PCT_META_ATINGIDA*100).toFixed(1).replace('.',',')+'%';
-  document.getElementById('metaFill').style.width = Math.min(100, PCT_META_ATINGIDA*100)+'%';
+  document.getElementById('prazoLabel').textContent = cfg.prazoMeta || "—";
+  document.getElementById('metaPct').textContent = ((cfg.pctMetaAtingida||0)*100).toFixed(1).replace('.',',')+'%';
+  document.getElementById('metaFill').style.width = Math.min(100, (cfg.pctMetaAtingida||0)*100)+'%';
 }
-renderStats();
 
-// ---- Negócios tab ----
+// ---------------------------------------------------------------------------
+// Negócios tab
+// ---------------------------------------------------------------------------
 var searchQuery = "";
 var statusFilterVal = "all";
 var respFilterVal = "all";
 
+function updateRespFilterOptions(){
+  var sel = document.getElementById('respFilter');
+  var resps = Array.from(new Set(dealsList().map(function(d){ return d.resp; }).filter(Boolean))).sort();
+  var current = sel.value;
+  sel.innerHTML = '<option value="all">Todos os responsáveis</option>' +
+    resps.map(function(r){ return '<option value="'+esc(r)+'">'+esc(r)+'</option>'; }).join('');
+  if(resps.indexOf(current)!==-1) sel.value = current;
+  else respFilterVal = "all";
+}
+
 function filteredDeals(){
   var q = searchQuery.trim().toLowerCase();
-  return DEALS.filter(function(d){
+  return dealsList().filter(function(d){
     if(statusFilterVal!=="all" && d.status!==statusFilterVal) return false;
     if(respFilterVal!=="all" && d.resp!==respFilterVal) return false;
     if(q && d.nome.toLowerCase().indexOf(q)===-1) return false;
@@ -367,22 +536,115 @@ function dealRowHTML(d){
     '<td>'+esc(d.resp)+'</td>'+
     '<td>'+fmtDate(d.data)+'</td>'+
     '<td class="num">'+brl(d.rrm)+'</td>'+
+    '<td><button type="button" class="btn btn-ghost btn-small" data-edit-deal="'+esc(d.id)+'">Editar</button></td>'+
   '</tr>';
 }
 function renderNegocios(){
   var list = filteredDeals();
   var body = document.getElementById('negociosBody');
-  body.innerHTML = list.length ? list.map(dealRowHTML).join('') : '<tr><td colspan="6" class="empty">Nenhum negócio encontrado.</td></tr>';
+  body.innerHTML = list.length ? list.map(dealRowHTML).join('') : '<tr><td colspan="7" class="empty">Nenhum negócio encontrado.</td></tr>';
 }
 document.getElementById('searchInput').addEventListener('input', function(e){ searchQuery = e.target.value; renderNegocios(); });
 document.getElementById('statusFilter').addEventListener('change', function(e){ statusFilterVal = e.target.value; renderNegocios(); });
 document.getElementById('respFilter').addEventListener('change', function(e){ respFilterVal = e.target.value; renderNegocios(); });
-renderNegocios();
 
-// ---- Evolução tab ----
+// ---- modal: novo/editar negócio ----
+function negocioFormHTML(d){
+  return `
+    <h3>${d ? "Editar negócio" : "Novo negócio"}</h3>
+    <div class="field">
+      <label>Nome do negócio</label>
+      <input type="text" id="fNome" autocomplete="off" value="${esc(d?.nome||"")}" placeholder="ex.: Condomínio Solar das Laranjeiras">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Valor (R$)</label>
+        <input type="number" step="0.01" id="fValor" value="${esc(d?.valor??0)}">
+      </div>
+      <div class="field">
+        <label>RRM mensal (R$)</label>
+        <input type="number" step="0.01" id="fRrm" value="${esc(d?.rrm??0)}">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Status</label>
+        <select id="fStatus">
+          <option value="Aberto" ${d?.status==="Aberto"?"selected":""}>Aberto</option>
+          <option value="Ganho" ${d?.status==="Ganho"?"selected":""}>Ganho</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Data</label>
+        <input type="date" id="fData" value="${esc(d?.data||"")}">
+      </div>
+    </div>
+    <div class="field">
+      <label>Responsável</label>
+      <input type="text" id="fResp" autocomplete="off" value="${esc(d?.resp||"")}" placeholder="ex.: Felipe Di Biase" list="respOptions">
+      <datalist id="respOptions">${Array.from(new Set(dealsList().map(function(x){return x.resp;}).filter(Boolean))).map(function(r){return '<option value="'+esc(r)+'">';}).join('')}</datalist>
+    </div>
+    <div class="modal-actions">
+      ${d ? '<button type="button" class="btn btn-danger" id="btnDelNegocio" style="margin-right:auto;">Excluir</button>' : ""}
+      <button type="button" class="btn btn-ghost" id="btnCancelNegocio">Cancelar</button>
+      <button type="button" class="btn btn-brand" id="btnSaveNegocio">Salvar</button>
+    </div>
+  `;
+}
+function openNegocioForm(d){
+  document.getElementById("modalBody").innerHTML = negocioFormHTML(d);
+  document.getElementById("overlay").hidden = false;
+  document.getElementById("btnCancelNegocio").addEventListener("click", closeModal);
+  var delBtn = document.getElementById("btnDelNegocio");
+  if(delBtn) delBtn.addEventListener("click", async function(){
+    if(!confirm("Excluir \""+d.nome+"\"? Essa ação não pode ser desfeita.")) return;
+    delBtn.textContent = "Excluindo…"; delBtn.disabled = true;
+    try{ await deleteDoc(doc(db, DEALS_COL, d.id)); closeModal(); }
+    catch(e){ alert("Não consegui excluir. Confira a conexão com o Firestore."); delBtn.disabled=false; }
+  });
+  document.getElementById("btnSaveNegocio").addEventListener("click", async function(){
+    var nome = document.getElementById("fNome").value.trim();
+    var valor = Number(document.getElementById("fValor").value)||0;
+    var rrm = Number(document.getElementById("fRrm").value)||0;
+    var status = document.getElementById("fStatus").value;
+    var data = document.getElementById("fData").value;
+    var resp = document.getElementById("fResp").value.trim();
+    if(!nome || !data || !resp){ alert("Preencha nome, responsável e data."); return; }
+    var btn = document.getElementById("btnSaveNegocio");
+    btn.textContent = "Salvando…"; btn.disabled = true;
+    var payload = {nome:nome, valor:valor, rrm:rrm, status:status, data:data, resp:resp};
+    try{
+      if(d && d.id){
+        await updateDoc(doc(db, DEALS_COL, d.id), payload);
+      } else {
+        var id = slugify(nome);
+        var existing = dealsList().some(function(x){ return x.id===id; });
+        if(existing) id = id + "-" + Date.now().toString(36);
+        await setDoc(doc(db, DEALS_COL, id), payload);
+      }
+      closeModal();
+    }catch(e){
+      alert("Não consegui salvar. Confira a conexão com o Firestore.");
+      btn.textContent = "Salvar"; btn.disabled = false;
+    }
+  });
+}
+document.getElementById('btnNovoNegocio').addEventListener('click', function(){ openNegocioForm(null); });
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-edit-deal]');
+  if(!el) return;
+  var id = el.getAttribute('data-edit-deal');
+  var d = dealsList().filter(function(x){ return x.id===id; })[0];
+  if(d) openNegocioForm(d);
+});
+function closeModal(){ document.getElementById("overlay").hidden = true; }
+
+// ---------------------------------------------------------------------------
+// Evolução tab
+// ---------------------------------------------------------------------------
 function isoWeekStart(iso){
   var d = new Date(iso+"T00:00:00Z");
-  var day = d.getUTCDay(); // 0=Sun
+  var day = d.getUTCDay();
   var diff = (day===0 ? -6 : 1-day);
   d.setUTCDate(d.getUTCDate()+diff);
   return d.toISOString().slice(0,10);
@@ -394,7 +656,7 @@ function addDays(iso,n){
 }
 function weeklyBuckets(){
   var map = {};
-  DEALS.forEach(function(d){
+  dealsList().forEach(function(d){
     var ws = isoWeekStart(d.data);
     if(!map[ws]) map[ws] = {label:ws, criados:0, ganhos:0, rrmPipeline:0, rrmGanho:0};
     map[ws].criados++;
@@ -409,7 +671,7 @@ function weeklyBuckets(){
 }
 
 var evoMode = "mensal";
-function currentBuckets(){ return evoMode==="mensal" ? MONTHLY : weeklyBuckets(); }
+function currentBuckets(){ return evoMode==="mensal" ? mensalList() : weeklyBuckets(); }
 
 function renderBarChart(containerId, buckets, keyA, keyB, colorA, colorB, formatFn){
   var maxVal = 0;
@@ -418,7 +680,8 @@ function renderBarChart(containerId, buckets, keyA, keyB, colorA, colorB, format
   var html = buckets.map(function(b){
     var ha = Math.max(2, (b[keyA]/maxVal)*160);
     var hb = Math.max(2, (b[keyB]/maxVal)*160);
-    return '<div class="bar-group">'+
+    var attr = evoMode==="mensal" ? ' data-mes-id="'+esc(b.id)+'"' : '';
+    return '<div class="bar-group"'+attr+'>'+
       '<div class="bar-pair">'+
         '<div class="bar" style="height:'+ha+'px;background:'+colorA+'"><span class="bar-value">'+formatFn(b[keyA])+'</span></div>'+
         '<div class="bar" style="height:'+hb+'px;background:'+colorB+'"><span class="bar-value">'+formatFn(b[keyB])+'</span></div>'+
@@ -435,6 +698,8 @@ function renderEvolucao(){
   document.getElementById('chartTitle2').textContent = 'RRM Pipeline vs. RRM Ganho — por '+periodo;
   renderBarChart('chartCount', buckets, 'criados', 'ganhos', 'var(--blue)', 'var(--green)', function(v){return v;});
   renderBarChart('chartRRM', buckets, 'rrmPipeline', 'rrmGanho', 'var(--orange)', 'var(--green)', brlShort);
+  document.getElementById('btnNovoMes').hidden = evoMode!=="mensal";
+  document.getElementById('evoHint').hidden = evoMode!=="mensal";
 }
 document.getElementById('subMensal').addEventListener('click', function(){
   evoMode="mensal";
@@ -449,10 +714,143 @@ document.getElementById('subSemanal').addEventListener('click', function(){
   renderEvolucao();
 });
 
-// ---- Ranking RRM tab ----
+// ---- modal: novo/editar mês ----
+function mensalFormHTML(m){
+  return `
+    <h3>${m ? "Editar mês" : "Novo mês"}</h3>
+    <div class="field-row">
+      <div class="field">
+        <label>Rótulo (ex.: Mai/27)</label>
+        <input type="text" id="fLabel" autocomplete="off" value="${esc(m?.label||"")}">
+      </div>
+      <div class="field">
+        <label>Ordem (pra ordenar os meses)</label>
+        <input type="number" id="fOrdem" value="${esc(m?.ordem??(mensalList().length+1))}">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Negócios criados</label>
+        <input type="number" id="fCriados" value="${esc(m?.criados??0)}">
+      </div>
+      <div class="field">
+        <label>Negócios ganhos</label>
+        <input type="number" id="fGanhos" value="${esc(m?.ganhos??0)}">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>RRM Pipeline (R$)</label>
+        <input type="number" step="0.01" id="fRrmPipe" value="${esc(m?.rrmPipeline??0)}">
+      </div>
+      <div class="field">
+        <label>RRM Ganho (R$)</label>
+        <input type="number" step="0.01" id="fRrmGanho" value="${esc(m?.rrmGanho??0)}">
+      </div>
+    </div>
+    <div class="modal-actions">
+      ${m ? '<button type="button" class="btn btn-danger" id="btnDelMes" style="margin-right:auto;">Excluir</button>' : ""}
+      <button type="button" class="btn btn-ghost" id="btnCancelMes">Cancelar</button>
+      <button type="button" class="btn btn-brand" id="btnSaveMes">Salvar</button>
+    </div>
+  `;
+}
+function openMensalForm(m){
+  document.getElementById("modalBody").innerHTML = mensalFormHTML(m);
+  document.getElementById("overlay").hidden = false;
+  document.getElementById("btnCancelMes").addEventListener("click", closeModal);
+  var delBtn = document.getElementById("btnDelMes");
+  if(delBtn) delBtn.addEventListener("click", async function(){
+    if(!confirm("Excluir o mês \""+m.label+"\"?")) return;
+    delBtn.textContent = "Excluindo…"; delBtn.disabled = true;
+    try{ await deleteDoc(doc(db, MENSAL_COL, m.id)); closeModal(); }
+    catch(e){ alert("Não consegui excluir. Confira a conexão com o Firestore."); delBtn.disabled=false; }
+  });
+  document.getElementById("btnSaveMes").addEventListener("click", async function(){
+    var label = document.getElementById("fLabel").value.trim();
+    var ordem = Number(document.getElementById("fOrdem").value)||0;
+    var criados = Number(document.getElementById("fCriados").value)||0;
+    var ganhos = Number(document.getElementById("fGanhos").value)||0;
+    var rrmPipeline = Number(document.getElementById("fRrmPipe").value)||0;
+    var rrmGanho = Number(document.getElementById("fRrmGanho").value)||0;
+    if(!label){ alert("Preencha o rótulo do mês."); return; }
+    var btn = document.getElementById("btnSaveMes");
+    btn.textContent = "Salvando…"; btn.disabled = true;
+    var payload = {label:label, ordem:ordem, criados:criados, ganhos:ganhos, rrmPipeline:rrmPipeline, rrmGanho:rrmGanho};
+    try{
+      var id = (m && m.id) ? m.id : slugify(label);
+      await setDoc(doc(db, MENSAL_COL, id), payload, {merge:true});
+      closeModal();
+    }catch(e){
+      alert("Não consegui salvar. Confira a conexão com o Firestore.");
+      btn.textContent = "Salvar"; btn.disabled = false;
+    }
+  });
+}
+document.getElementById('btnNovoMes').addEventListener('click', function(){ openMensalForm(null); });
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-mes-id]');
+  if(!el) return;
+  var id = el.getAttribute('data-mes-id');
+  var m = mensalList().filter(function(x){ return x.id===id; })[0];
+  if(m) openMensalForm(m);
+});
+
+// ---- modal: editar config (meta / carteira) ----
+function configFormHTML(cfg){
+  return `
+    <h3>Editar meta e carteira</h3>
+    <div class="field">
+      <label>Meta RRM (R$)</label>
+      <input type="number" step="0.01" id="fMetaRRM" value="${esc(cfg.metaRRM)}">
+    </div>
+    <div class="field">
+      <label>RRM Atual da Carteira (R$)</label>
+      <input type="number" step="0.01" id="fCarteira" value="${esc(cfg.rrmAtualCarteira)}">
+    </div>
+    <div class="field">
+      <label>% da Meta Atingida</label>
+      <input type="number" step="0.01" id="fPct" value="${esc(((cfg.pctMetaAtingida||0)*100).toFixed(2))}">
+      <div class="hint" style="margin-top:4px;">Em %. "Falta p/ Meta" é calculado automaticamente (Meta − Carteira).</div>
+    </div>
+    <div class="field">
+      <label>Prazo da meta</label>
+      <input type="text" id="fPrazo" value="${esc(cfg.prazoMeta||"")}" placeholder="ex.: abril/2027">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="btnCancelConfig">Cancelar</button>
+      <button type="button" class="btn btn-brand" id="btnSaveConfig">Salvar</button>
+    </div>
+  `;
+}
+document.getElementById('btnEditConfig').addEventListener('click', function(){
+  document.getElementById("modalBody").innerHTML = configFormHTML(configData());
+  document.getElementById("overlay").hidden = false;
+  document.getElementById("btnCancelConfig").addEventListener("click", closeModal);
+  document.getElementById("btnSaveConfig").addEventListener("click", async function(){
+    var metaRRM = Number(document.getElementById("fMetaRRM").value)||0;
+    var rrmAtualCarteira = Number(document.getElementById("fCarteira").value)||0;
+    var pctMetaAtingida = (Number(document.getElementById("fPct").value)||0)/100;
+    var prazoMeta = document.getElementById("fPrazo").value.trim();
+    var btn = document.getElementById("btnSaveConfig");
+    btn.textContent = "Salvando…"; btn.disabled = true;
+    try{
+      await setDoc(doc(db, CONFIG_COL, CONFIG_DOC_ID), {metaRRM:metaRRM, rrmAtualCarteira:rrmAtualCarteira, pctMetaAtingida:pctMetaAtingida, prazoMeta:prazoMeta}, {merge:true});
+      closeModal();
+    }catch(e){
+      alert("Não consegui salvar. Confira a conexão com o Firestore.");
+      btn.textContent = "Salvar"; btn.disabled = false;
+    }
+  });
+});
+
+// Fecha o modal só pelo botão — clicar fora não fecha, pra não perder preenchimento sem querer.
+
+// ---------------------------------------------------------------------------
+// Ranking RRM tab
+// ---------------------------------------------------------------------------
 // Tiers são definidos pela POSIÇÃO no ranking (não por negócio individual):
-// os N primeiros colocados de cada faixa formam aquele tier — exatamente como
-// os quadrantes coloridos da planilha original.
+// os N primeiros colocados de cada faixa formam aquele tier.
 var TIERS = [
   {key:"S", upTo:3, label:"TIER S", pillClass:"pill-tier-s",
     criteria:["RRM Elevado","Cliente com alta possibilidade de Upselling","Produto valorizado com alta possibilidade de renovação","Serviços Complexos - Escopo de Equipamentos e serviços elevado"]},
@@ -476,11 +874,13 @@ function renderTierLegend(){
 renderTierLegend();
 
 function renderRanking(){
+  var cfg = configData();
+  var abertos = dealsList().filter(function(d){return d.status==="Aberto";});
   var list = abertos.slice().sort(function(a,b){ return b.rrm-a.rrm; });
   var html = list.map(function(d, i){
     var rank = i+1;
     var tier = tierForRank(rank);
-    var pctMeta = (d.rrm/META_RRM*100).toFixed(2).replace('.',',')+'%';
+    var pctMeta = (d.rrm/(cfg.metaRRM||1)*100).toFixed(2).replace('.',',')+'%';
     return '<div class="rank-row">'+
       '<div class="rank-pos">'+rank+'</div>'+
       '<div class="rank-main">'+
@@ -490,12 +890,14 @@ function renderRanking(){
       '<div class="rank-rrm"><b>'+brl(d.rrm)+'</b><span>RRM mensal</span></div>'+
     '</div>';
   }).join('');
-  document.getElementById('rankingList').innerHTML = html;
+  document.getElementById('rankingList').innerHTML = html.length ? html : '<div class="empty">Nenhum negócio aberto.</div>';
 }
-renderRanking();
 
-// ---- Vendas tab (ganhos sem RRM — valor único) ----
+// ---------------------------------------------------------------------------
+// Vendas tab (ganhos sem RRM — valor único)
+// ---------------------------------------------------------------------------
 function renderVendas(){
+  var ganhos = dealsList().filter(function(d){return d.status==="Ganho";});
   var list = ganhos.filter(function(d){ return !d.rrm; }).sort(function(a,b){ return a.data<b.data?1:(a.data>b.data?-1:0); });
   var totalVendas = list.reduce(function(s,d){ return s+d.valor; },0);
   document.getElementById('vendasStats').innerHTML =
@@ -510,10 +912,13 @@ function renderVendas(){
     '</tr>';
   }).join('') : '<tr><td colspan="4" class="empty">Nenhuma venda encontrada.</td></tr>';
 }
-renderVendas();
 
-// ---- tabs ----
+// ---------------------------------------------------------------------------
+// tabs
+// ---------------------------------------------------------------------------
+var activeTab = "negocios";
 function setTab(tab){
+  activeTab = tab;
   document.getElementById('tabNegocios').classList.toggle('active', tab==="negocios");
   document.getElementById('tabEvolucao').classList.toggle('active', tab==="evolucao");
   document.getElementById('tabRanking').classList.toggle('active', tab==="ranking");
@@ -524,14 +929,93 @@ function setTab(tab){
   document.getElementById('vendasView').hidden = tab!=="vendas";
   document.getElementById('stats').hidden = tab!=="negocios";
   document.getElementById('progressCard').hidden = tab!=="negocios";
-  if(tab==="evolucao") renderEvolucao();
+  renderActiveTab();
+}
+function renderActiveTab(){
+  if(activeTab==="negocios") renderNegocios();
+  else if(activeTab==="evolucao") renderEvolucao();
+  else if(activeTab==="ranking") renderRanking();
+  else if(activeTab==="vendas") renderVendas();
 }
 document.getElementById('tabNegocios').addEventListener('click', function(){ setTab('negocios'); });
 document.getElementById('tabEvolucao').addEventListener('click', function(){ setTab('evolucao'); });
 document.getElementById('tabRanking').addEventListener('click', function(){ setTab('ranking'); });
 document.getElementById('tabVendas').addEventListener('click', function(){ setTab('vendas'); });
 
-})();
+function renderAll(){
+  renderStats();
+  updateRespFilterOptions();
+  renderActiveTab();
+}
+
+// ---------------------------------------------------------------------------
+// Sync badge
+// ---------------------------------------------------------------------------
+function setSyncState(state){
+  var el = document.getElementById("syncBadge");
+  var labels = {
+    local:"Conectando…",
+    live:"Sincronizado em tempo real",
+    error:"Sem conexão com o banco — verifique as regras do Firestore"
+  };
+  el.className = "sync-badge sync-"+state;
+  el.textContent = labels[state] || "";
+}
+
+// ---------------------------------------------------------------------------
+// live sync (Firebase Firestore)
+// ---------------------------------------------------------------------------
+renderAll();
+
+async function connectLive(){
+  try{
+    // Primeira carga: se as coleções ainda estiverem vazias, popula a partir dos
+    // dados de seed (04/12/2026), pra não perder nada na migração.
+    var dealsSnap = await getDocs(collection(db, DEALS_COL));
+    if(dealsSnap.empty){
+      var batch1 = writeBatch(db);
+      SEED_DEALS.forEach(function(d){
+        var data = {}; for(var k in d){ if(k!=="id") data[k]=d[k]; }
+        batch1.set(doc(db, DEALS_COL, d.id), data);
+      });
+      await batch1.commit();
+    }
+    var mensalSnap = await getDocs(collection(db, MENSAL_COL));
+    if(mensalSnap.empty){
+      var batch2 = writeBatch(db);
+      SEED_MENSAL.forEach(function(m){
+        var data = {}; for(var k in m){ if(k!=="id") data[k]=m[k]; }
+        batch2.set(doc(db, MENSAL_COL, m.id), data);
+      });
+      await batch2.commit();
+    }
+    var configSnap = await getDocs(collection(db, CONFIG_COL));
+    if(configSnap.empty){
+      await setDoc(doc(db, CONFIG_COL, CONFIG_DOC_ID), SEED_CONFIG);
+    }
+  }catch(e){
+    setSyncState("error");
+    console.error(e);
+    return;
+  }
+
+  unsubscribeDeals = onSnapshot(collection(db, DEALS_COL), function(snap){
+    liveDeals = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+    setSyncState("live");
+    renderAll();
+  }, function(err){ setSyncState("error"); console.error(err); });
+
+  unsubscribeMensal = onSnapshot(collection(db, MENSAL_COL), function(snap){
+    liveMensal = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+    renderAll();
+  }, function(){ /* mantém o fallback local */ });
+
+  unsubscribeConfig = onSnapshot(collection(db, CONFIG_COL), function(snap){
+    var cfgDoc = snap.docs.filter(function(d){ return d.id===CONFIG_DOC_ID; })[0];
+    if(cfgDoc) liveConfig = cfgDoc.data();
+    renderAll();
+  }, function(){ /* mantém o fallback local */ });
+}
 </script>
 </body>
 </html>
