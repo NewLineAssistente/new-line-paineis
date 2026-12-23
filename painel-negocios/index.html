@@ -558,7 +558,17 @@ function negocioFormHTML(d){
     </div>
     <div class="field-row">
       <div class="field">
-        <label>Valor (R$)</label>
+        <label>Mensalidade (R$)</label>
+        <input type="number" step="0.01" id="fMensalidade" value="${esc(d?.mensalidade??"")}" placeholder="ex.: 200,00">
+      </div>
+      <div class="field">
+        <label>Período (meses)</label>
+        <input type="number" step="1" id="fPeriodo" value="${esc(d?.periodoMeses??"")}" placeholder="ex.: 36">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Valor Total (R$)</label>
         <input type="number" step="0.01" id="fValor" value="${esc(d?.valor??0)}">
       </div>
       <div class="field">
@@ -566,6 +576,7 @@ function negocioFormHTML(d){
         <input type="number" step="0.01" id="fRrm" value="${esc(d?.rrm??0)}">
       </div>
     </div>
+    <div class="hint">Preenchendo mensalidade e período, o Valor Total é calculado sozinho (mensalidade × período). Pra um valor fechado (sem mensalidade), é só editar o Valor Total direto e deixar mensalidade/período em branco.</div>
     <div class="field-row">
       <div class="field">
         <label>Status</label>
@@ -595,6 +606,15 @@ function openNegocioForm(d){
   document.getElementById("modalBody").innerHTML = negocioFormHTML(d);
   document.getElementById("overlay").hidden = false;
   document.getElementById("btnCancelNegocio").addEventListener("click", closeModal);
+  function recalcValorTotal(){
+    var mensalidade = Number(document.getElementById("fMensalidade").value)||0;
+    var periodo = Number(document.getElementById("fPeriodo").value)||0;
+    if(mensalidade>0 && periodo>0){
+      document.getElementById("fValor").value = (mensalidade*periodo).toFixed(2);
+    }
+  }
+  document.getElementById("fMensalidade").addEventListener("input", recalcValorTotal);
+  document.getElementById("fPeriodo").addEventListener("input", recalcValorTotal);
   var delBtn = document.getElementById("btnDelNegocio");
   if(delBtn) delBtn.addEventListener("click", async function(){
     if(!confirm("Excluir \""+d.nome+"\"? Essa ação não pode ser desfeita.")) return;
@@ -604,6 +624,8 @@ function openNegocioForm(d){
   });
   document.getElementById("btnSaveNegocio").addEventListener("click", async function(){
     var nome = document.getElementById("fNome").value.trim();
+    var mensalidade = Number(document.getElementById("fMensalidade").value)||0;
+    var periodoMeses = Number(document.getElementById("fPeriodo").value)||0;
     var valor = Number(document.getElementById("fValor").value)||0;
     var rrm = Number(document.getElementById("fRrm").value)||0;
     var status = document.getElementById("fStatus").value;
@@ -612,7 +634,7 @@ function openNegocioForm(d){
     if(!nome || !data || !resp){ alert("Preencha nome, responsável e data."); return; }
     var btn = document.getElementById("btnSaveNegocio");
     btn.textContent = "Salvando…"; btn.disabled = true;
-    var payload = {nome:nome, valor:valor, rrm:rrm, status:status, data:data, resp:resp};
+    var payload = {nome:nome, valor:valor, rrm:rrm, status:status, data:data, resp:resp, mensalidade:mensalidade, periodoMeses:periodoMeses};
     try{
       if(d && d.id){
         await updateDoc(doc(db, DEALS_COL, d.id), payload);
